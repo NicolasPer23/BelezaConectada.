@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
 
                 var estabelecimentoSelecionado by remember {
                     mutableStateOf(
-                        Estabelecimento("1", "Studio Aura", "Salão de beleza", "Cabelo", "Cortes e coloração", "Populares", "4.9", "128", "1.2 km", "Aberto", "$$$", false, "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=500")
+                        Estabelecimento("1", "Studio Aura Hair & Beauty", "Salão de Beleza", "Cabelos", "Cortes e coloração", "Destaque", "4.9", "142", "1.2 km", "Aberto", "$$$", false, "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800")
                     )
                 }
 
@@ -110,7 +110,7 @@ class MainActivity : ComponentActivity() {
                     AlertDialog(
                         onDismissRequest = { mostrarDialogLoginRequerido = false },
                         title = {
-                            Text("Login Necessário 🔐", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text("Login Necessário", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         },
                         text = {
                             Text(
@@ -254,7 +254,17 @@ class MainActivity : ComponentActivity() {
                             composable("selecao_perfil") {
                                 TelaSelecaoPerfil(
                                     onIrParaLoginCliente = { navController.navigate("login_cliente") },
-                                    onIrParaLoginEstabelecimento = { navController.navigate("login_estabelecimento") }
+                                    onIrParaCadastroParceiro = { navController.navigate("cadastro_parceiro_wizard") }
+                                )
+                            }
+                            composable("cadastro_parceiro_wizard") {
+                                TelaCadastroParceiroWizard(
+                                    authViewModel = authViewModel,
+                                    onSucesso = {
+                                        tipoPerfilState = "estabelecimento"
+                                        navController.navigate("painel_estabelecimento") { popUpTo("inicio") { inclusive = true } }
+                                    },
+                                    onVoltar = { navController.popBackStack() }
                                 )
                             }
                             composable("login_cliente") {
@@ -287,7 +297,7 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onLoginSucesso = {
                                         tipoPerfilState = "estabelecimento"
-                                        navController.navigate("verificacao_cnpj") { popUpTo("inicio") { inclusive = true } }
+                                        navController.navigate("painel_estabelecimento") { popUpTo("inicio") { inclusive = true } }
                                     },
                                     onVoltar = { navController.popBackStack() }
                                 )
@@ -301,15 +311,10 @@ class MainActivity : ComponentActivity() {
                                             telaAtualBarra = "inicio"
                                             navController.navigate("inicio") { popUpTo("inicio") { inclusive = true } }
                                         } else {
-                                            navController.navigate("verificacao_cnpj") { popUpTo("inicio") { inclusive = true } }
+                                            navController.navigate("painel_estabelecimento") { popUpTo("inicio") { inclusive = true } }
                                         }
                                     },
                                     onVoltar = { navController.popBackStack() }
-                                )
-                            }
-                            composable("verificacao_cnpj") {
-                                TelaVerificacaoCnpj(
-                                    onVoltar = { navController.navigate("selecao_perfil") { popUpTo(0) } }
                                 )
                             }
                             composable("perfil") {

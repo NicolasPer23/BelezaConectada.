@@ -35,24 +35,6 @@ fun TelaLoginCadastro(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
 
-    // Efeito automático para consultar o CNPJ ao digitar 14 dígitos
-    LaunchedEffect(viewModel.cnpj) {
-        if (viewModel.isCadastro && isEstabelecimento) {
-            viewModel.consultarCnpjSeValido { _ ->
-                Toast.makeText(context, "CNPJ verificado! Nome autopreenchido.", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    // Efeito automático para consultar o CEP ao digitar 8 dígitos
-    LaunchedEffect(viewModel.cep) {
-        if (viewModel.isCadastro && isEstabelecimento) {
-            viewModel.consultarCepSeValido { enderecoMsg ->
-                Toast.makeText(context, enderecoMsg, Toast.LENGTH_LONG).show()
-            }
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -156,36 +138,6 @@ fun TelaLoginCadastro(
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
-
-            if (isEstabelecimento) {
-                OutlinedTextField(
-                    value = viewModel.cnpj,
-                    onValueChange = { viewModel.cnpj = it },
-                    label = { Text("CNPJ do Estabelecimento (14 dígitos)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    trailingIcon = {
-                        if (viewModel.buscandoCnpj) {
-                            CircularProgressIndicator(color = Color(0xFF8E4772), modifier = Modifier.size(20.dp))
-                        }
-                    }
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedTextField(
-                    value = viewModel.cep,
-                    onValueChange = { viewModel.cep = it },
-                    label = { Text("CEP do Endereço (8 dígitos)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    trailingIcon = {
-                        if (viewModel.buscandoCep) {
-                            CircularProgressIndicator(color = Color(0xFF8E4772), modifier = Modifier.size(20.dp))
-                        }
-                    }
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-            }
         }
 
         OutlinedTextField(

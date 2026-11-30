@@ -34,11 +34,11 @@ fun TelaInicio(
     isLogado: Boolean
 ) {
     val categorias = listOf(
-        Pair("Cabelos", Icons.Default.Face3),
+        Pair("Cabelos", Icons.Default.Face),
         Pair("Unhas", Icons.Default.Brush),
         Pair("Barbearia", Icons.Default.ContentCut),
         Pair("Estética & Massagem", Icons.Default.Spa),
-        Pair("Sobrancelha", Icons.Default.VisibilityOff),
+        Pair("Sobrancelha", Icons.Default.Visibility),
         Pair("Maquiagem", Icons.Default.Palette),
         Pair("Depilação", Icons.Default.CleanHands),
         Pair("Outros Serviços", Icons.Default.AutoAwesome)
@@ -87,12 +87,12 @@ fun TelaInicio(
         }
 
         item {
-            Text("Beleza Conectada ✨", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D2D))
+            Text("Beleza Conectada", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D2D))
             Text("Encontre os melhores serviços perto de você", fontSize = 12.sp, color = Color.Gray)
         }
 
         item {
-            Text("Categorias", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E4772))
+            Text("Categorias Principais", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E4772))
             Spacer(modifier = Modifier.height(10.dp))
 
             Column(
@@ -141,7 +141,6 @@ fun TelaInicio(
             }
         }
 
-        // Seção: Recomendados (layout mais estético e discreto)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -185,23 +184,45 @@ fun CardMelhorAvaliado(
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
         Column {
-            if (estabelecimento.imagemUrl.isNotEmpty()) {
-                AsyncImage(
-                    model = estabelecimento.imagemUrl,
-                    contentDescription = estabelecimento.nome,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(115.dp)
-                )
+            Box {
+                if (estabelecimento.imagemUrl.isNotEmpty()) {
+                    AsyncImage(
+                        model = estabelecimento.imagemUrl,
+                        contentDescription = estabelecimento.nome,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(130.dp)
+                    )
+                }
+
+                // Overlay de Logo do Estabelecimento no canto inferior esquerdo
+                if (estabelecimento.logoUrl.isNotEmpty()) {
+                    Surface(
+                        shape = CircleShape,
+                        shadowElevation = 4.dp,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 12.dp, bottom = 8.dp)
+                            .size(44.dp)
+                    ) {
+                        AsyncImage(
+                            model = estabelecimento.logoUrl,
+                            contentDescription = "Logo",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
             }
-            Column(modifier = Modifier.padding(12.dp)) {
+
+            Column(modifier = Modifier.padding(14.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -209,12 +230,14 @@ fun CardMelhorAvaliado(
                 ) {
                     Text(
                         text = estabelecimento.nome,
-                        fontSize = 15.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF2D2D2D),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = estabelecimento.preco,
                         fontSize = 13.sp,
@@ -222,13 +245,26 @@ fun CardMelhorAvaliado(
                         color = Color(0xFF8E4772)
                     )
                 }
+
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "${estabelecimento.subcategoria} • ${estabelecimento.distancia}",
                     fontSize = 12.sp,
                     color = Color.Gray
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+
+                if (estabelecimento.descricao.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = estabelecimento.descricao,
+                        fontSize = 11.sp,
+                        color = Color.Gray,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -249,6 +285,7 @@ fun CardMelhorAvaliado(
                             color = Color(0xFF2D2D2D)
                         )
                     }
+
                     Surface(
                         color = Color(0xFFFFF0F5),
                         shape = RoundedCornerShape(8.dp)

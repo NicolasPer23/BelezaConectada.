@@ -25,13 +25,11 @@ class AuthViewModel(
     var telefone by mutableStateOf("")
     var dataNascimento by mutableStateOf("")
     var genero by mutableStateOf("")
-    var cnpj by mutableStateOf("")
     var cep by mutableStateOf("")
     var aceitouTermos by mutableStateOf(false)
     var isCadastro by mutableStateOf(false)
     var mensagemErro by mutableStateOf("")
     var carregando by mutableStateOf(false)
-    var buscandoCnpj by mutableStateOf(false)
     var buscandoCep by mutableStateOf(false)
 
     val currentUser: FirebaseUser?
@@ -41,6 +39,23 @@ class AuthViewModel(
 
     fun resetMensagemErro() {
         mensagemErro = ""
+    }
+
+    fun cadastrarParceiro(
+        emailResp: String,
+        senhaResp: String,
+        nomeResp: String,
+        telefoneResp: String,
+        onResult: (sucesso: Boolean, mensagemErro: String?) -> Unit
+    ) {
+        authRepository.cadastrarUsuario(
+            email = emailResp,
+            senha = senhaResp,
+            nome = nomeResp,
+            telefone = telefoneResp,
+            isEstabelecimento = true,
+            onResult = onResult
+        )
     }
 
     fun redefinirSenha(onSucesso: () -> Unit) {
@@ -57,41 +72,6 @@ class AuthViewModel(
                 onSucesso()
             } else {
                 mensagemErro = erro ?: "Erro ao enviar e-mail de redefinição."
-            }
-        }
-    }
-
-    fun consultarCnpjSeValido(onSucesso: (nome: String) -> Unit) {
-        val cnpjLimpo = cnpj.filter { it.isDigit() }
-        if (cnpjLimpo.length == 14) {
-            buscandoCnpj = true
-            mensagemErro = ""
-            viewModelScope.launch {
-                try {
-                    val resposta = brasilApiRepository.consultarCnpj(cnpjLimpo)
-                    buscandoCnpj = false
-                    val nomeEncontrado = resposta.nome_fantasia.takeIf { !it.isNullOrBlank() }
-                        ?: resposta.razao_social ?: ""
-
-                    if (nomeEncontrado.isNotEmpty()) {
-                        nome = nomeEncontrado
-                        onSucesso(nomeEncontrado)
-                    }
-
-                    val situacao = resposta.descricao_situacao_cadastral ?: ""
-                    if (situacao.isNotEmpty() && !situacao.equals("ATIVA", ignoreCase = true)) {
-                        mensagemErro = "Atenção: Situação do CNPJ na Receita Federal é $situacao."
-                    }
-                } catch (_: UnknownHostException) {
-                    buscandoCnpj = false
-                    mensagemErro = "Sem conexão com o servidor da Receita Federal. Verifique sua internet."
-                } catch (_: IOException) {
-                    buscandoCnpj = false
-                    mensagemErro = "Erro de conexão de rede ao buscar CNPJ."
-                } catch (_: Exception) {
-                    buscandoCnpj = false
-                    mensagemErro = "CNPJ não encontrado na Receita Federal."
-                }
             }
         }
     }
@@ -161,10 +141,6 @@ class AuthViewModel(
                 mensagemErro = "Por favor, selecione seu sexo (Feminino ou Masculino)."
                 return
             }
-            if (isEstabelecimento && cnpj.length < 14) {
-                mensagemErro = "Por favor, insira um CNPJ válido."
-                return
-            }
             if (senha != confirmarSenha) {
                 mensagemErro = "As senhas não coincidem. Digite novamente."
                 return
@@ -192,7 +168,6 @@ class AuthViewModel(
                 dataNascimento = dataNascimento,
                 genero = genero,
                 isEstabelecimento = isEstabelecimento,
-                cnpj = cnpj,
                 aceitouTermos = aceitouTermos
             ) { sucesso, erro ->
                 carregando = false

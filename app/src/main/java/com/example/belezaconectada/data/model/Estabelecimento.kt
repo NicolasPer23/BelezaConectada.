@@ -14,5 +14,10 @@ data class Estabelecimento(
     val preco: String = "",
     var favorito: Boolean = false,
     val imagemUrl: String = "",
+    val logoUrl: String = "",
+    val enderecoCompleto: String = "",
+    val telefoneComercial: String = "",
+    val whatsappComercial: String = "",
+    val instagram: String = "",
     val portfolioImagens: List<String> = emptyList()
 )

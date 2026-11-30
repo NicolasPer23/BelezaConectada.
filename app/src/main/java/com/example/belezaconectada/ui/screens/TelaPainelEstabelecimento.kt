@@ -46,7 +46,7 @@ fun TelaPainelEstabelecimento(
             IconButton(onClick = onVoltar) {
                 Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Voltar", tint = Color(0xFF8E4772))
             }
-            Text("Painel do Estabelecimento 🏢", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D2D))
+            Text("Painel do Estabelecimento", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D2D))
         }
 
         Spacer(modifier = Modifier.height(12.dp))

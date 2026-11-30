@@ -42,13 +42,6 @@ class AuthRepository(
         currentUser = null
     }
 
-    /**
-     * Autentica o usuário existente com e-mail e senha.
-     *
-     * Se o usuário já possuir uma conta no Firebase Auth, a sessão é reconhecida imediatamente.
-     * Caso o documento do usuário ainda não exista no Firestore, ele é criado/recuperado
-     * automaticamente sem solicitar um novo cadastro.
-     */
     fun signInWithEmail(
         email: String,
         senha: String,
@@ -80,7 +73,6 @@ class AuthRepository(
                                 onResult(true, null)
                             }
                             .addOnFailureListener {
-                                // Se falhar a leitura do Firestore, o login no Auth foi concluído com sucesso
                                 onResult(true, null)
                             }
                     } else {
@@ -114,8 +106,8 @@ class AuthRepository(
         telefone: String = "",
         dataNascimento: String = "",
         genero: String = "",
-        isEstabelecimento: Boolean,
-        cnpj: String,
+        isEstabelecimento: Boolean = false,
+        cnpj: String = "",
         aceitouTermos: Boolean = true,
         onResult: (sucesso: Boolean, mensagemErro: String?) -> Unit
     ) {
@@ -136,7 +128,7 @@ class AuthRepository(
                         "genero" to genero,
                         "email" to email,
                         "tipoPerfil" to if (isEstabelecimento) "estabelecimento" else "cliente",
-                        "cnpj" to if (isEstabelecimento) cnpj else "",
+                        "cnpj" to cnpj,
                         "aceitouTermos" to aceitouTermos,
                         "statusAprovacao" to if (isEstabelecimento) "PENDENTE" else "APROVADO",
                         "criadoEm" to System.currentTimeMillis()
