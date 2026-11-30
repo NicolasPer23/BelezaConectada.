@@ -3,11 +3,24 @@ package com.example.belezaconectada.data.repository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.PersistentCacheSettings
+import com.google.firebase.firestore.firestoreSettings
 
 class AuthRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
+    init {
+        try {
+            val settings = firestoreSettings {
+                setLocalCacheSettings(PersistentCacheSettings.newBuilder().build())
+            }
+            db.firestoreSettings = settings
+        } catch (_: Exception) {
+            // Configuração já aplicada ou padrão do Firestore
+        }
+    }
+
     fun getCurrentUser(): FirebaseUser? = auth.currentUser
 
     fun isUserLoggedIn(): Boolean = auth.currentUser != null
