@@ -34,7 +34,8 @@ class AuthViewModel(
     var buscandoCnpj by mutableStateOf(false)
     var buscandoCep by mutableStateOf(false)
 
-    fun getCurrentUser(): FirebaseUser? = authRepository.getCurrentUser()
+    val currentUser: FirebaseUser?
+        get() = authRepository.currentUser
 
     fun isUserLoggedIn(): Boolean = authRepository.isUserLoggedIn()
 
@@ -205,6 +206,10 @@ class AuthViewModel(
             authRepository.signInWithEmail(email, senha) { sucesso, erro ->
                 carregando = false
                 if (sucesso) {
+                    email = ""
+                    senha = ""
+                    confirmarSenha = ""
+                    mensagemErro = ""
                     onLoginSucesso()
                 } else {
                     mensagemErro = erro ?: "Credenciais inválidas."

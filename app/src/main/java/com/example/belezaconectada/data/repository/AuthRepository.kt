@@ -1,5 +1,8 @@
 package com.example.belezaconectada.data.repository
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
@@ -10,6 +13,10 @@ class AuthRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
+    // Estado reativo do usuário autenticado observado em tempo real
+    var currentUser by mutableStateOf<FirebaseUser?>(auth.currentUser)
+        private set
+
     init {
         try {
             val settings = firestoreSettings {
@@ -17,20 +24,31 @@ class AuthRepository(
             }
             db.firestoreSettings = settings
         } catch (_: Exception) {
-            // Configuração já aplicada ou padrão do Firestore
+            // Configuração já aplicada
+        }
+
+        // Monitoramento contínuo de sessão (AuthStateListener)
+        auth.addAuthStateListener { firebaseAuth ->
+            currentUser = firebaseAuth.currentUser
         }
     }
 
-    fun getCurrentUser(): FirebaseUser? = auth.currentUser
+    fun isUserLoggedIn(): Boolean = currentUser != null
 
-    fun isUserLoggedIn(): Boolean = auth.currentUser != null
-
-    fun isEmailVerified(): Boolean = auth.currentUser?.isEmailVerified == true
+    fun isEmailVerified(): Boolean = currentUser?.isEmailVerified == true
 
     fun signOut() {
         auth.signOut()
+        currentUser = null
     }
 
+    /**
+     * Autentica o usuário existente com e-mail e senha.
+     *
+     * Se o usuário já possuir uma conta no Firebase Auth, a sessão é reconhecida imediatamente.
+     * Caso o documento do usuário ainda não exista no Firestore, ele é criado/recuperado
+     * automaticamente sem solicitar um novo cadastro.
+     */
     fun signInWithEmail(
         email: String,
         senha: String,
@@ -40,14 +58,36 @@ class AuthRepository(
             .addOnCompleteListener { task ->
                 if (task.isSuccessful) {
                     val user = auth.currentUser
-                    if (user != null && user.isEmailVerified) {
-                        onResult(true, null)
+                    if (user != null) {
+                        currentUser = user
+                        val userId = user.uid
+
+                        // Verifica e recupera/cria o documento de perfil no Firestore se necessário
+                        db.collection("usuarios").document(userId).get()
+                            .addOnSuccessListener { doc ->
+                                if (!doc.exists()) {
+                                    val nomeExtraido = user.displayName.takeIf { !it.isNullOrBlank() }
+                                        ?: email.substringBefore("@").replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+                                    val dadosIniciais = hashMapOf(
+                                        "uid" to userId,
+                                        "nome" to nomeExtraido,
+                                        "email" to email,
+                                        "tipoPerfil" to "cliente",
+                                        "criadoEm" to System.currentTimeMillis()
+                                    )
+                                    db.collection("usuarios").document(userId).set(dadosIniciais)
+                                }
+                                onResult(true, null)
+                            }
+                            .addOnFailureListener {
+                                // Se falhar a leitura do Firestore, o login no Auth foi concluído com sucesso
+                                onResult(true, null)
+                            }
                     } else {
-                        auth.signOut()
-                        onResult(false, "Por favor, verifique o seu e-mail antes de entrar.")
+                        onResult(false, "Erro ao recuperar dados do usuário logado.")
                     }
                 } else {
-                    onResult(false, task.exception?.localizedMessage ?: "Credenciais inválidas.")
+                    onResult(false, task.exception?.localizedMessage ?: "Credenciais inválidas. Verifique seu e-mail e senha.")
                 }
             }
     }
@@ -82,7 +122,10 @@ class AuthRepository(
         auth.createUserWithEmailAndPassword(email, senha)
             .addOnCompleteListener { task ->
                 if (task.isSuccessful) {
-                    val userId = auth.currentUser?.uid ?: ""
+                    val user = auth.currentUser
+                    currentUser = user
+                    val userId = user?.uid ?: ""
+
                     val dadosUsuario = hashMapOf(
                         "uid" to userId,
                         "nome" to nome,
@@ -102,7 +145,7 @@ class AuthRepository(
                     db.collection("usuarios").document(userId)
                         .set(dadosUsuario)
                         .addOnSuccessListener {
-                            auth.currentUser?.sendEmailVerification()
+                            user?.sendEmailVerification()
                             onResult(true, null)
                         }
                         .addOnFailureListener { e ->
@@ -118,7 +161,9 @@ class AuthRepository(
         onResult: (verificado: Boolean, mensagemErro: String?) -> Unit
     ) {
         auth.currentUser?.reload()?.addOnCompleteListener {
-            if (auth.currentUser?.isEmailVerified == true) {
+            val user = auth.currentUser
+            currentUser = user
+            if (user?.isEmailVerified == true) {
                 onResult(true, null)
             } else {
                 onResult(false, "E-mail ainda não verificado. Por favor, cheque sua caixa de entrada.")

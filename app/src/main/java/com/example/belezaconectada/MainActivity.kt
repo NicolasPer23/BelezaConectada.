@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -80,17 +81,53 @@ class MainActivity : ComponentActivity() {
                 var tipoPerfil by remember { mutableStateOf("cliente") }
                 var emailParaVerificar by remember { mutableStateOf("") }
                 var telaAtualBarra by remember { mutableStateOf("inicio") }
+                var mostrarDialogLoginRequerido by remember { mutableStateOf(false) }
+
                 var estabelecimentoSelecionado by remember {
                     mutableStateOf(
                         Estabelecimento("1", "Studio Aura", "Salão de beleza", "Cabelo", "Cortes e coloração", "Populares", "4.9", "128", "1.2 km", "Aberto", "$$$", false, "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=500")
                     )
                 }
 
-                val currentUser = authViewModel.getCurrentUser()
+                // Observa de forma reativa e contínua o estado de autenticação do Firebase
+                val currentUser = authViewModel.currentUser
                 val userId = currentUser?.uid ?: ""
                 val isLogado = authViewModel.isUserLoggedIn()
 
                 val startDest = "inicio"
+
+                if (mostrarDialogLoginRequerido) {
+                    AlertDialog(
+                        onDismissRequest = { mostrarDialogLoginRequerido = false },
+                        title = {
+                            Text("Login Necessário 🔐", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        },
+                        text = {
+                            Text(
+                                "Para acessar seus Favoritos, sua Agenda ou agendar um horário, por favor entre na sua conta ou cadastre-se.",
+                                fontSize = 14.sp,
+                                color = Color.Gray
+                            )
+                        },
+                        confirmButton = {
+                            Button(
+                                onClick = {
+                                    mostrarDialogLoginRequerido = false
+                                    navController.navigate("selecao_perfil")
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8E4772)),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text("Entrar ou Cadastrar", color = Color.White)
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { mostrarDialogLoginRequerido = false }) {
+                                Text("Cancelar", color = Color.Gray)
+                            }
+                        }
+                    )
+                }
 
                 if (!gpsPermitido && localizacaoAtual.contains("Permissão negada")) {
                     TelaBloqueioGPS(
@@ -119,7 +156,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                         BotaoBarra("Favoritos", Icons.Default.Favorite, telaAtualBarra == "favoritos") {
                                             if (!isLogado) {
-                                                Toast.makeText(context, "Faça login para salvar seus favoritos.", Toast.LENGTH_SHORT).show()
+                                                mostrarDialogLoginRequerido = true
                                             } else {
                                                 telaAtualBarra = "favoritos"
                                                 navController.navigate("favoritos") { popUpTo("inicio") }
@@ -127,7 +164,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                         BotaoBarra("Agenda", Icons.Default.DateRange, telaAtualBarra == "agendamentos") {
                                             if (!isLogado) {
-                                                Toast.makeText(context, "Faça login para acessar sua agenda.", Toast.LENGTH_SHORT).show()
+                                                mostrarDialogLoginRequerido = true
                                             } else {
                                                 telaAtualBarra = "agendamentos"
                                                 navController.navigate("agendamentos") { popUpTo("inicio") }
@@ -274,8 +311,7 @@ class MainActivity : ComponentActivity() {
                                     onVoltar = { navController.popBackStack() },
                                     onAvancarAgendamento = {
                                         if (!isLogado) {
-                                            Toast.makeText(context, "Crie uma conta ou faça login para agendar seu horário.", Toast.LENGTH_SHORT).show()
-                                            navController.navigate("selecao_perfil")
+                                            mostrarDialogLoginRequerido = true
                                         } else {
                                             navController.navigate("agendamento_fluxo")
                                         }
