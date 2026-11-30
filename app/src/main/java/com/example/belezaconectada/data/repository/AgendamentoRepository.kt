@@ -1,22 +1,60 @@
 package com.example.belezaconectada.data.repository
 
 import com.example.belezaconectada.data.model.Agendamento
-import com.example.belezaconectada.data.model.ConfiguracaoAgenda
 import com.google.firebase.firestore.FirebaseFirestore
 import java.util.Locale
 
 class AgendamentoRepository(
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
-    // Memória local fallback para agendamentos demonstrativos
     private val agendamentosDemo = mutableListOf<Agendamento>()
+
+    fun verificarAgendamentoDuplicado(
+        clienteId: String,
+        estabelecimentoId: String,
+        dataFormatada: String,
+        horarioInicio: String,
+        onResult: (isDuplicado: Boolean) -> Unit
+    ) {
+        if (clienteId.isBlank()) {
+            onResult(false)
+            return
+        }
+
+        val localDuplicado = agendamentosDemo.any {
+            it.clienteId == clienteId &&
+                    it.estabelecimentoId == estabelecimentoId &&
+                    it.dataFormatada == dataFormatada &&
+                    it.horarioInicio == horarioInicio &&
+                    (it.status == "CONFIRMADO" || it.status == "PENDENTE")
+        }
+
+        if (localDuplicado) {
+            onResult(true)
+            return
+        }
+
+        db.collection("agendamentos")
+            .whereEqualTo("clienteId", clienteId)
+            .whereEqualTo("estabelecimentoId", estabelecimentoId)
+            .whereEqualTo("dataFormatada", dataFormatada)
+            .whereEqualTo("horarioInicio", horarioInicio)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val ativos = snapshot.toObjects(Agendamento::class.java)
+                    .filter { it.status == "CONFIRMADO" || it.status == "PENDENTE" }
+                onResult(ativos.isNotEmpty())
+            }
+            .addOnFailureListener {
+                onResult(false)
+            }
+    }
 
     fun criarAgendamento(
         agendamento: Agendamento,
         isOnline: Boolean,
         onResult: (sucesso: Boolean, mensagemErro: String?) -> Unit
     ) {
-        // REGRA OBRIGATÓRIA: o aplicativo só permite criar agendamentos quando houver conexão real com a internet
         if (!isOnline) {
             onResult(false, "Operação indisponível sem conexão. Conecte-se à internet para confirmar a reserva.")
             return
@@ -91,15 +129,6 @@ class AgendamentoRepository(
             }
     }
 
-    /**
-     * ALGORITMO REAL DE CÁLCULO DE HORÁRIOS DISPONÍVEIS
-     *
-     * Considera:
-     * - Horário de abertura (08:00) e fechamento (19:00)
-     * - Pausa de almoço (12:00 às 13:00)
-     * - Duração acumulada dos serviços selecionados
-     * - Agendamentos já confirmados no banco para a mesma data
-     */
     fun calcularHorariosDisponiveis(
         estabelecimentoId: String,
         dataFormatada: String,
@@ -111,8 +140,8 @@ class AgendamentoRepository(
             .whereEqualTo("dataFormatada", dataFormatada)
             .get()
             .addOnSuccessListener { snapshot ->
-                val agendamentosDoDia = snapshot.toObjects(Agendamento::class.java)
-                    .filter { it.status != "CANCELADO" }
+                val agendamentosDoDia = (snapshot.toObjects(Agendamento::class.java) + agendamentosDemo)
+                    .filter { it.estabelecimentoId == estabelecimentoId && it.dataFormatada == dataFormatada && it.status != "CANCELADO" }
 
                 val slotsIndisponiveisMinutos = mutableListOf<Pair<Int, Int>>()
                 for (ag in agendamentosDoDia) {
@@ -125,9 +154,9 @@ class AgendamentoRepository(
                 slotsIndisponiveisMinutos.add(Pair(720, 780))
 
                 val horariosGerados = mutableListOf<String>()
-                val aberturaMinutos = 8 * 60 // 08:00 (480 mins)
-                val fechamentoMinutos = 19 * 60 // 19:00 (1140 mins)
-                val incrementoMinutos = 30 // Grade de 30 em 30 mins
+                val aberturaMinutos = 8 * 60 // 08:00
+                val fechamentoMinutos = 19 * 60 // 19:00
+                val incrementoMinutos = 30
 
                 var horarioAtualMins = aberturaMinutos
                 val duracaoEfetiva = if (duracaoTotalMinutos > 0) duracaoTotalMinutos else 30
@@ -135,7 +164,6 @@ class AgendamentoRepository(
                 while (horarioAtualMins + duracaoEfetiva <= fechamentoMinutos) {
                     val terminoAtualMins = horarioAtualMins + duracaoEfetiva
 
-                    // Verifica se o slot atual colide com algum agendamento já reservado ou pausa
                     val conflito = slotsIndisponiveisMinutos.any { (inicioOcupado, fimOcupado) ->
                         (horarioAtualMins < fimOcupado && terminoAtualMins > inicioOcupado)
                     }
@@ -150,7 +178,6 @@ class AgendamentoRepository(
                 onResult(horariosGerados)
             }
             .addOnFailureListener {
-                // Fallback padrão se não houver dados no Firestore
                 onResult(listOf("09:00", "09:30", "10:00", "10:30", "11:00", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00"))
             }
     }

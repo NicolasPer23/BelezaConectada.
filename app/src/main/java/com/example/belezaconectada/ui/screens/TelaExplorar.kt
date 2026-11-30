@@ -1,6 +1,7 @@
 package com.example.belezaconectada.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,13 +17,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.belezaconectada.data.model.Estabelecimento
 import com.example.belezaconectada.ui.viewmodel.ExplorarViewModel
 
 @Composable
 fun TelaExplorar(
+    uid: String = "",
     viewModel: ExplorarViewModel,
     categoriaSelecionadaParam: String,
-    onLimparFiltro: () -> Unit
+    onEstabelecimentoClick: (Estabelecimento) -> Unit = {},
+    onLimparFiltro: () -> Unit = {}
 ) {
     LaunchedEffect(categoriaSelecionadaParam) {
         if (categoriaSelecionadaParam.isNotEmpty()) {
@@ -145,18 +149,34 @@ fun TelaExplorar(
                     Card(
                         colors = CardDefaults.cardColors(containerColor = Color.White),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onEstabelecimentoClick(est) }
                     ) {
                         Column {
-                            if (est.imagemUrl.isNotEmpty()) {
-                                AsyncImage(
-                                    model = est.imagemUrl,
-                                    contentDescription = est.nome,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(130.dp)
-                                )
+                            Box {
+                                if (est.imagemUrl.isNotEmpty()) {
+                                    AsyncImage(
+                                        model = est.imagemUrl,
+                                        contentDescription = est.nome,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(130.dp)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { viewModel.alternarFavorito(uid, est.id) },
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (est.favorito) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                        contentDescription = "Favoritar",
+                                        tint = if (est.favorito) Color.Red else Color.White,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
                             }
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Row(

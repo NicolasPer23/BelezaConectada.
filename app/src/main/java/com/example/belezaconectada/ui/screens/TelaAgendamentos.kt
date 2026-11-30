@@ -82,13 +82,10 @@ fun TelaAgendamentos(
                 contentColor = Color(0xFF8E4772)
             ) {
                 Tab(selected = abaSelecionada == 0, onClick = { abaSelecionada = 0 }) {
-                    Text("Próximos", modifier = Modifier.padding(vertical = 10.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Próximos Agendamentos", modifier = Modifier.padding(vertical = 10.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
                 Tab(selected = abaSelecionada == 1, onClick = { abaSelecionada = 1 }) {
                     Text("Concluídos", modifier = Modifier.padding(vertical = 10.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                }
-                Tab(selected = abaSelecionada == 2, onClick = { abaSelecionada = 2 }) {
-                    Text("Cancelados", modifier = Modifier.padding(vertical = 10.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             }
 
@@ -96,8 +93,7 @@ fun TelaAgendamentos(
 
             val filtrados = when (abaSelecionada) {
                 0 -> agendamentos.filter { it.status == "CONFIRMADO" || it.status == "PENDENTE" }
-                1 -> agendamentos.filter { it.status == "CONCLUIDO" }
-                else -> agendamentos.filter { it.status == "CANCELADO" }
+                else -> agendamentos.filter { it.status == "CONCLUIDO" }
             }
 
             if (filtrados.isEmpty()) {

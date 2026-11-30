@@ -78,7 +78,7 @@ class MainActivity : ComponentActivity() {
                 val perfilViewModel: PerfilViewModel = viewModel()
                 val context = LocalContext.current
 
-                var tipoPerfil by remember { mutableStateOf("cliente") }
+                var tipoPerfilState by remember { mutableStateOf("cliente") }
                 var emailParaVerificar by remember { mutableStateOf("") }
                 var telaAtualBarra by remember { mutableStateOf("inicio") }
                 var mostrarDialogLoginRequerido by remember { mutableStateOf(false) }
@@ -93,6 +93,16 @@ class MainActivity : ComponentActivity() {
                 val currentUser = authViewModel.currentUser
                 val userId = currentUser?.uid ?: ""
                 val isLogado = authViewModel.isUserLoggedIn()
+
+                // Carrega dados do perfil e favoritos do usuário logado
+                LaunchedEffect(userId) {
+                    if (userId.isNotEmpty()) {
+                        perfilViewModel.carregarPerfil(userId)
+                        explorarViewModel.carregarFavoritos(userId)
+                    }
+                }
+
+                val tipoPerfilAtual = perfilViewModel.perfil?.tipoPerfil?.ifBlank { tipoPerfilState } ?: tipoPerfilState
 
                 val startDest = "inicio"
 
@@ -140,7 +150,7 @@ class MainActivity : ComponentActivity() {
                 } else {
                     Scaffold(
                         bottomBar = {
-                            if (tipoPerfil == "cliente") {
+                            if (tipoPerfilAtual == "cliente") {
                                 Surface(color = Color.White, shadowElevation = 8.dp) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -209,14 +219,26 @@ class MainActivity : ComponentActivity() {
                             }
                             composable("explorar") {
                                 TelaExplorar(
+                                    uid = userId,
                                     viewModel = explorarViewModel,
                                     categoriaSelecionadaParam = explorarViewModel.categoriaSelecionada,
+                                    onEstabelecimentoClick = { est ->
+                                        estabelecimentoSelecionado = est
+                                        navController.navigate("detalhes")
+                                    },
                                     onLimparFiltro = { explorarViewModel.updateCategoriaSelecionada("") }
                                 )
                             }
                             composable("favoritos") {
                                 TelaFavoritos(
+                                    uid = userId,
                                     isLogado = isLogado,
+                                    explorarViewModel = explorarViewModel,
+                                    onEstabelecimentoClick = { est ->
+                                        estabelecimentoSelecionado = est
+                                        navController.navigate("detalhes")
+                                    },
+                                    onExplorar = { telaAtualBarra = "explorar"; navController.navigate("explorar") },
                                     onLoginClick = { navController.navigate("selecao_perfil") }
                                 )
                             }
@@ -242,11 +264,11 @@ class MainActivity : ComponentActivity() {
                                     viewModel = authViewModel,
                                     onAguardandoVerificacao = { emailDigitado ->
                                         emailParaVerificar = emailDigitado
-                                        tipoPerfil = "cliente"
+                                        tipoPerfilState = "cliente"
                                         navController.navigate("aguardando_email")
                                     },
                                     onLoginSucesso = {
-                                        tipoPerfil = "cliente"
+                                        tipoPerfilState = "cliente"
                                         telaAtualBarra = "inicio"
                                         navController.navigate("inicio") { popUpTo("inicio") { inclusive = true } }
                                     },
@@ -260,11 +282,11 @@ class MainActivity : ComponentActivity() {
                                     viewModel = authViewModel,
                                     onAguardandoVerificacao = { emailDigitado ->
                                         emailParaVerificar = emailDigitado
-                                        tipoPerfil = "estabelecimento"
+                                        tipoPerfilState = "estabelecimento"
                                         navController.navigate("aguardando_email")
                                     },
                                     onLoginSucesso = {
-                                        tipoPerfil = "estabelecimento"
+                                        tipoPerfilState = "estabelecimento"
                                         navController.navigate("verificacao_cnpj") { popUpTo("inicio") { inclusive = true } }
                                     },
                                     onVoltar = { navController.popBackStack() }
@@ -275,7 +297,7 @@ class MainActivity : ComponentActivity() {
                                     email = emailParaVerificar,
                                     viewModel = authViewModel,
                                     onVerificado = {
-                                        if (tipoPerfil == "cliente") {
+                                        if (tipoPerfilAtual == "cliente") {
                                             telaAtualBarra = "inicio"
                                             navController.navigate("inicio") { popUpTo("inicio") { inclusive = true } }
                                         } else {
@@ -296,7 +318,15 @@ class MainActivity : ComponentActivity() {
                                     isLogado = isLogado,
                                     viewModel = perfilViewModel,
                                     onLoginClick = { navController.navigate("selecao_perfil") },
-                                    onIrParaPainelParceiro = { navController.navigate("painel_estabelecimento") },
+                                    onIrParaAgendamentos = { telaAtualBarra = "agendamentos"; navController.navigate("agendamentos") },
+                                    onIrParaFavoritos = { telaAtualBarra = "favoritos"; navController.navigate("favoritos") },
+                                    onIrParaPainelParceiro = {
+                                        if (tipoPerfilAtual == "estabelecimento") {
+                                            navController.navigate("painel_estabelecimento")
+                                        } else {
+                                            Toast.makeText(context, "Acesso permitido apenas para contas de estabelecimentos parceiros.", Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
                                     onSair = {
                                         authViewModel.signOut()
                                         telaAtualBarra = "inicio"
@@ -308,6 +338,8 @@ class MainActivity : ComponentActivity() {
                                 TelaDetalhesEstabelecimento(
                                     estabelecimento = estabelecimentoSelecionado,
                                     agendamentoViewModel = agendamentoViewModel,
+                                    explorarViewModel = explorarViewModel,
+                                    uid = userId,
                                     onVoltar = { navController.popBackStack() },
                                     onAvancarAgendamento = {
                                         if (!isLogado) {
@@ -322,8 +354,8 @@ class MainActivity : ComponentActivity() {
                                 TelaAgendamentoFluxo(
                                     estabelecimento = estabelecimentoSelecionado,
                                     clienteId = userId,
-                                    clienteNome = currentUser?.displayName ?: "Cliente",
-                                    clienteTelefone = "(11) 99999-9999",
+                                    clienteNome = currentUser?.displayName ?: perfilViewModel.perfil?.nomeCompleto ?: "Cliente",
+                                    clienteTelefone = perfilViewModel.perfil?.telefone?.ifBlank { "(11) 99999-9999" } ?: "(11) 99999-9999",
                                     viewModel = agendamentoViewModel,
                                     onVoltar = { navController.popBackStack() },
                                     onSucesso = {
@@ -334,13 +366,21 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             composable("painel_estabelecimento") {
-                                TelaPainelEstabelecimento(
-                                    estabelecimentoId = "1",
-                                    viewModel = estabelecimentoViewModel,
-                                    onIrParaGerenciarServicos = { navController.navigate("gerenciar_servicos") },
-                                    onIrParaConfigurarAgenda = { navController.navigate("configuracao_agenda") },
-                                    onVoltar = { navController.popBackStack() }
-                                )
+                                // Proteção de acesso: se não for parceiro, impede exibição do painel administrativo
+                                if (tipoPerfilAtual != "estabelecimento") {
+                                    LaunchedEffect(Unit) {
+                                        Toast.makeText(context, "Acesso restrito a estabelecimentos parceiros.", Toast.LENGTH_SHORT).show()
+                                        navController.popBackStack()
+                                    }
+                                } else {
+                                    TelaPainelEstabelecimento(
+                                        estabelecimentoId = "1",
+                                        viewModel = estabelecimentoViewModel,
+                                        onIrParaGerenciarServicos = { navController.navigate("gerenciar_servicos") },
+                                        onIrParaConfigurarAgenda = { navController.navigate("configuracao_agenda") },
+                                        onVoltar = { navController.popBackStack() }
+                                    )
+                                }
                             }
                             composable("gerenciar_servicos") {
                                 TelaGerenciarServicos(

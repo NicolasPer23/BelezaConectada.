@@ -35,6 +35,7 @@ fun TelaAgendamentoFluxo(
 ) {
     val scrollState = rememberScrollState()
     val isOnline by rememberIsOnlineState()
+    var mostrarModalConfirmacao by remember { mutableStateOf(false) }
 
     LaunchedEffect(estabelecimento.id) {
         viewModel.carregarHorariosDisponiveis(estabelecimento.id)
@@ -155,7 +156,7 @@ fun TelaAgendamentoFluxo(
                     }
                 }
 
-                Divider(modifier = Modifier.padding(vertical = 10.dp))
+                HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
 
                 Text("Profissional: ${viewModel.profissionalSelecionado?.nome ?: "Qualquer disponível"}", fontSize = 13.sp, color = Color.DarkGray)
                 Text("Horário: ${viewModel.horarioSelecionado.ifBlank { "Não selecionado" }}", fontSize = 13.sp, color = Color.DarkGray)
@@ -181,26 +182,69 @@ fun TelaAgendamentoFluxo(
 
         Button(
             onClick = {
-                viewModel.confirmarAgendamento(
-                    clienteId = clienteId,
-                    clienteNome = clienteNome,
-                    clienteTelefone = clienteTelefone,
-                    estabelecimentoId = estabelecimento.id,
-                    estabelecimentoNome = estabelecimento.nome,
-                    isOnline = isOnline,
-                    onSucesso = onSucesso
-                )
+                if (servicos.isEmpty()) {
+                    viewModel.mensagemErro = "Selecione ao menos um serviço."
+                } else if (viewModel.horarioSelecionado.isBlank()) {
+                    viewModel.mensagemErro = "Selecione um horário disponível."
+                } else {
+                    mostrarModalConfirmacao = true
+                }
             },
             modifier = Modifier.fillMaxWidth().height(52.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8E4772)),
             shape = RoundedCornerShape(14.dp),
-            enabled = isOnline
+            enabled = isOnline && !viewModel.carregandoAgendamento
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color.White)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Confirmar Agendamento Online", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            if (viewModel.carregandoAgendamento) {
+                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color.White)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Confirmar Agendamento Online", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
+    }
+
+    if (mostrarModalConfirmacao) {
+        AlertDialog(
+            onDismissRequest = { mostrarModalConfirmacao = false },
+            title = { Text("Confirmar Agendamento 🗓️", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Tem certeza de que deseja confirmar este agendamento?", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text("• Estabelecimento: ${estabelecimento.nome}", fontSize = 12.sp, color = Color.Gray)
+                    Text("• Data & Horário: Hoje às ${viewModel.horarioSelecionado}", fontSize = 12.sp, color = Color.Gray)
+                    Text("• Duração Total: $duracaoTotal minutos", fontSize = 12.sp, color = Color.Gray)
+                    Text("• Valor Total: R$ ${String.format("%.2f", valorTotal)}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E4772))
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        mostrarModalConfirmacao = false
+                        viewModel.confirmarAgendamento(
+                            clienteId = clienteId,
+                            clienteNome = clienteNome,
+                            clienteTelefone = clienteTelefone,
+                            estabelecimentoId = estabelecimento.id,
+                            estabelecimentoNome = estabelecimento.nome,
+                            isOnline = isOnline,
+                            onSucesso = onSucesso
+                        )
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8E4772))
+                ) {
+                    Text("Sim, Confirmar", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarModalConfirmacao = false }) {
+                    Text("Voltar", color = Color.Gray)
+                }
+            }
+        )
     }
 }

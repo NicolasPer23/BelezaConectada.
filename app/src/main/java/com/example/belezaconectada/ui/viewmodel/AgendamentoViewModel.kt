@@ -53,6 +53,7 @@ class AgendamentoViewModel(
         private set
 
     var carregandoHorarios by mutableStateOf(false)
+    var carregandoAgendamento by mutableStateOf(false)
     var mensagemErro by mutableStateOf("")
     var agendamentoSucesso by mutableStateOf(false)
 
@@ -73,7 +74,6 @@ class AgendamentoViewModel(
         } else {
             servicosSelecionados.add(servico)
         }
-        // Recalcula horários vagos quando a duração total muda
         carregarHorariosDisponiveis(servico.estabelecimentoId)
     }
 
@@ -117,36 +117,54 @@ class AgendamentoViewModel(
             return
         }
 
-        val partesInicio = horarioSelecionado.split(":")
-        val minsInicio = ((partesInicio.getOrNull(0)?.toIntOrNull() ?: 8) * 60) + (partesInicio.getOrNull(1)?.toIntOrNull() ?: 0)
-        val minsFim = minsInicio + duracaoTotalMinutos
-        val horarioFimCalc = String.format(Locale.getDefault(), "%02d:%02d", minsFim / 60, minsFim % 60)
+        carregandoAgendamento = true
+        mensagemErro = ""
 
-        val novoAgendamento = Agendamento(
+        // Proteção Anti-Spam: Verifica se o cliente já possui reserva ativa para este horário
+        agendamentoRepository.verificarAgendamentoDuplicado(
             clienteId = clienteId,
-            clienteNome = clienteNome,
-            clienteTelefone = clienteTelefone,
             estabelecimentoId = estabelecimentoId,
-            estabelecimentoNome = estabelecimentoNome,
-            servicos = servicosSelecionados.toList(),
-            profissionalId = profissionalSelecionado?.id ?: "p1",
-            profissionalNome = profissionalSelecionado?.nome ?: "Profissional Padrão",
             dataFormatada = dataSelecionadaFormatada,
-            horarioInicio = horarioSelecionado,
-            horarioFim = horarioFimCalc,
-            duracaoTotalMinutos = duracaoTotalMinutos,
-            valorTotal = valorTotal,
-            status = "CONFIRMADO"
-        )
+            horarioInicio = horarioSelecionado
+        ) { isDuplicado ->
+            if (isDuplicado) {
+                carregandoAgendamento = false
+                mensagemErro = "Você já possui um agendamento ativo para este serviço. Consulte seus agendamentos para visualizar os detalhes."
+                return@verificarAgendamentoDuplicado
+            }
 
-        agendamentoRepository.criarAgendamento(novoAgendamento, isOnline) { sucesso, erro ->
-            if (sucesso) {
-                agendamentoSucesso = true
-                servicosSelecionados.clear()
-                mensagemErro = ""
-                onSucesso()
-            } else {
-                mensagemErro = erro ?: "Erro ao confirmar agendamento."
+            val partesInicio = horarioSelecionado.split(":")
+            val minsInicio = ((partesInicio.getOrNull(0)?.toIntOrNull() ?: 8) * 60) + (partesInicio.getOrNull(1)?.toIntOrNull() ?: 0)
+            val minsFim = minsInicio + duracaoTotalMinutos
+            val horarioFimCalc = String.format(Locale.getDefault(), "%02d:%02d", minsFim / 60, minsFim % 60)
+
+            val novoAgendamento = Agendamento(
+                clienteId = clienteId,
+                clienteNome = clienteNome,
+                clienteTelefone = clienteTelefone,
+                estabelecimentoId = estabelecimentoId,
+                estabelecimentoNome = estabelecimentoNome,
+                servicos = servicosSelecionados.toList(),
+                profissionalId = profissionalSelecionado?.id ?: "p1",
+                profissionalNome = profissionalSelecionado?.nome ?: "Profissional Padrão",
+                dataFormatada = dataSelecionadaFormatada,
+                horarioInicio = horarioSelecionado,
+                horarioFim = horarioFimCalc,
+                duracaoTotalMinutos = duracaoTotalMinutos,
+                valorTotal = valorTotal,
+                status = "CONFIRMADO"
+            )
+
+            agendamentoRepository.criarAgendamento(novoAgendamento, isOnline) { sucesso, erro ->
+                carregandoAgendamento = false
+                if (sucesso) {
+                    agendamentoSucesso = true
+                    servicosSelecionados.clear()
+                    mensagemErro = ""
+                    onSucesso()
+                } else {
+                    mensagemErro = erro ?: "Erro ao confirmar agendamento."
+                }
             }
         }
     }
