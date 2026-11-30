@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -19,17 +20,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.belezaconectada.data.model.Estabelecimento
 import com.example.belezaconectada.ui.components.BotaoBarra
 import com.example.belezaconectada.ui.screens.*
 import com.example.belezaconectada.ui.theme.BelezaConectadaTheme
+import com.example.belezaconectada.ui.viewmodel.AgendamentoViewModel
 import com.example.belezaconectada.ui.viewmodel.AuthViewModel
+import com.example.belezaconectada.ui.viewmodel.EstabelecimentoViewModel
 import com.example.belezaconectada.ui.viewmodel.ExplorarViewModel
+import com.example.belezaconectada.ui.viewmodel.PerfilViewModel
 import com.google.android.gms.location.LocationServices
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -66,11 +72,23 @@ class MainActivity : ComponentActivity() {
                 val navController = rememberNavController()
                 val authViewModel: AuthViewModel = viewModel()
                 val explorarViewModel: ExplorarViewModel = viewModel()
+                val agendamentoViewModel: AgendamentoViewModel = viewModel()
+                val estabelecimentoViewModel: EstabelecimentoViewModel = viewModel()
+                val perfilViewModel: PerfilViewModel = viewModel()
                 val context = LocalContext.current
 
                 var tipoPerfil by remember { mutableStateOf("cliente") }
                 var emailParaVerificar by remember { mutableStateOf("") }
                 var telaAtualBarra by remember { mutableStateOf("inicio") }
+                var estabelecimentoSelecionado by remember {
+                    mutableStateOf(
+                        Estabelecimento("1", "Studio Aura", "Salão de beleza", "Cabelo", "Cortes e coloração", "Populares", "4.9", "128", "1.2 km", "Aberto", "$$$", false, "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=500")
+                    )
+                }
+
+                val currentUser = authViewModel.getCurrentUser()
+                val userId = currentUser?.uid ?: ""
+                val isLogado = authViewModel.isUserLoggedIn()
 
                 val startDest = "inicio"
 
@@ -100,7 +118,7 @@ class MainActivity : ComponentActivity() {
                                             navController.navigate("explorar") { popUpTo("inicio") }
                                         }
                                         BotaoBarra("Favoritos", Icons.Default.Favorite, telaAtualBarra == "favoritos") {
-                                            if (!authViewModel.isUserLoggedIn()) {
+                                            if (!isLogado) {
                                                 Toast.makeText(context, "Faça login para salvar seus favoritos.", Toast.LENGTH_SHORT).show()
                                             } else {
                                                 telaAtualBarra = "favoritos"
@@ -108,7 +126,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                         BotaoBarra("Agenda", Icons.Default.DateRange, telaAtualBarra == "agendamentos") {
-                                            if (!authViewModel.isUserLoggedIn()) {
+                                            if (!isLogado) {
                                                 Toast.makeText(context, "Faça login para acessar sua agenda.", Toast.LENGTH_SHORT).show()
                                             } else {
                                                 telaAtualBarra = "agendamentos"
@@ -144,11 +162,12 @@ class MainActivity : ComponentActivity() {
                                         telaAtualBarra = "explorar"
                                         navController.navigate("explorar")
                                     },
-                                    onEstabelecimentoClick = { _ ->
+                                    onEstabelecimentoClick = { est ->
+                                        estabelecimentoSelecionado = est
                                         navController.navigate("detalhes")
                                     },
                                     onLoginClick = { navController.navigate("selecao_perfil") },
-                                    isLogado = authViewModel.isUserLoggedIn()
+                                    isLogado = isLogado
                                 )
                             }
                             composable("explorar") {
@@ -160,13 +179,15 @@ class MainActivity : ComponentActivity() {
                             }
                             composable("favoritos") {
                                 TelaFavoritos(
-                                    isLogado = authViewModel.isUserLoggedIn(),
+                                    isLogado = isLogado,
                                     onLoginClick = { navController.navigate("selecao_perfil") }
                                 )
                             }
                             composable("agendamentos") {
                                 TelaAgendamentos(
-                                    isLogado = authViewModel.isUserLoggedIn(),
+                                    clienteId = userId,
+                                    isLogado = isLogado,
+                                    viewModel = agendamentoViewModel,
                                     onLoginClick = { navController.navigate("selecao_perfil") },
                                     onExplorar = { telaAtualBarra = "explorar"; navController.navigate("explorar") }
                                 )
@@ -234,8 +255,11 @@ class MainActivity : ComponentActivity() {
                             }
                             composable("perfil") {
                                 TelaPerfil(
-                                    isLogado = authViewModel.isUserLoggedIn(),
+                                    uid = userId,
+                                    isLogado = isLogado,
+                                    viewModel = perfilViewModel,
                                     onLoginClick = { navController.navigate("selecao_perfil") },
+                                    onIrParaPainelParceiro = { navController.navigate("painel_estabelecimento") },
                                     onSair = {
                                         authViewModel.signOut()
                                         telaAtualBarra = "inicio"
@@ -245,26 +269,55 @@ class MainActivity : ComponentActivity() {
                             }
                             composable("detalhes") {
                                 TelaDetalhesEstabelecimento(
-                                    nome = "Studio Aura",
-                                    sub = "Salão de beleza • Cortes e tratamentos",
-                                    av = "4,9 (128 avaliações)",
-                                    onVoltar = { navController.popBackStack() }
-                                ) {
-                                    if (!authViewModel.isUserLoggedIn()) {
-                                        Toast.makeText(context, "Faça login para agendar um horário.", Toast.LENGTH_SHORT).show()
-                                        navController.navigate("selecao_perfil")
-                                    } else {
+                                    estabelecimento = estabelecimentoSelecionado,
+                                    agendamentoViewModel = agendamentoViewModel,
+                                    onVoltar = { navController.popBackStack() },
+                                    onAvancarAgendamento = {
+                                        if (!isLogado) {
+                                            Toast.makeText(context, "Crie uma conta ou faça login para agendar seu horário.", Toast.LENGTH_SHORT).show()
+                                            navController.navigate("selecao_perfil")
+                                        } else {
+                                            navController.navigate("agendamento_fluxo")
+                                        }
+                                    }
+                                )
+                            }
+                            composable("agendamento_fluxo") {
+                                TelaAgendamentoFluxo(
+                                    estabelecimento = estabelecimentoSelecionado,
+                                    clienteId = userId,
+                                    clienteNome = currentUser?.displayName ?: "Cliente",
+                                    clienteTelefone = "(11) 99999-9999",
+                                    viewModel = agendamentoViewModel,
+                                    onVoltar = { navController.popBackStack() },
+                                    onSucesso = {
+                                        Toast.makeText(context, "Agendamento realizado com sucesso!", Toast.LENGTH_LONG).show()
                                         telaAtualBarra = "agendamentos"
                                         navController.navigate("agendamentos") { popUpTo("inicio") }
                                     }
-                                }
+                                )
                             }
                             composable("painel_estabelecimento") {
-                                TelaPainelEstabelecimento {
-                                    tipoPerfil = "cliente"
-                                    telaAtualBarra = "inicio"
-                                    navController.navigate("inicio") { popUpTo("painel_estabelecimento") { inclusive = true } }
-                                }
+                                TelaPainelEstabelecimento(
+                                    estabelecimentoId = "1",
+                                    viewModel = estabelecimentoViewModel,
+                                    onIrParaGerenciarServicos = { navController.navigate("gerenciar_servicos") },
+                                    onIrParaConfigurarAgenda = { navController.navigate("configuracao_agenda") },
+                                    onVoltar = { navController.popBackStack() }
+                                )
+                            }
+                            composable("gerenciar_servicos") {
+                                TelaGerenciarServicos(
+                                    estabelecimentoId = "1",
+                                    viewModel = estabelecimentoViewModel,
+                                    onVoltar = { navController.popBackStack() }
+                                )
+                            }
+                            composable("configuracao_agenda") {
+                                TelaConfiguracaoAgenda(
+                                    viewModel = estabelecimentoViewModel,
+                                    onVoltar = { navController.popBackStack() }
+                                )
                             }
                         }
                     }

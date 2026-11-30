@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.belezaconectada.data.repository.AuthRepository
 import com.example.belezaconectada.data.repository.BrasilApiRepository
+import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.launch
 import java.io.IOException
 import java.net.UnknownHostException
@@ -32,6 +33,8 @@ class AuthViewModel(
     var carregando by mutableStateOf(false)
     var buscandoCnpj by mutableStateOf(false)
     var buscandoCep by mutableStateOf(false)
+
+    fun getCurrentUser(): FirebaseUser? = authRepository.getCurrentUser()
 
     fun isUserLoggedIn(): Boolean = authRepository.isUserLoggedIn()
 
