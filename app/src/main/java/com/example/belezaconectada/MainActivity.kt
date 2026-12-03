@@ -152,7 +152,8 @@ class MainActivity : ComponentActivity() {
                 } else {
                     Scaffold(
                         bottomBar = {
-                            if (tipoPerfilAtual == "cliente") {
+                            // Exibe a barra de navegação para clientes OU quando o usuário estiver desconectado (visita)
+                            if (!isLogado || tipoPerfilAtual == "cliente") {
                                 Surface(color = Color.White, shadowElevation = 8.dp) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -337,6 +338,7 @@ class MainActivity : ComponentActivity() {
                                     onSair = {
                                         explorarViewModel.limparFavoritos()
                                         authViewModel.signOut()
+                                        tipoPerfilState = "cliente"
                                         telaAtualBarra = "inicio"
                                         navController.navigate("inicio") { popUpTo(0) }
                                     }
