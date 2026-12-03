@@ -27,6 +27,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.belezaconectada.data.model.Estabelecimento
 import com.example.belezaconectada.ui.components.BotaoBarra
@@ -80,8 +81,6 @@ class MainActivity : ComponentActivity() {
 
                 var tipoPerfilState by remember { mutableStateOf("cliente") }
                 var emailParaVerificar by remember { mutableStateOf("") }
-                var telaAtualBarra by remember { mutableStateOf("inicio") }
-                var mostrarDialogLoginRequerido by remember { mutableStateOf(false) }
 
                 var estabelecimentoSelecionado by remember {
                     mutableStateOf(
@@ -93,6 +92,10 @@ class MainActivity : ComponentActivity() {
                 val currentUser = authViewModel.currentUser
                 val userId = currentUser?.uid ?: ""
                 val isLogado = authViewModel.isUserLoggedIn()
+
+                // Observa dinamicamente a rota ativa na pilha de navegação
+                val navBackStackEntry by navController.currentBackStackEntryAsState()
+                val rotaAtual = navBackStackEntry?.destination?.route ?: "inicio"
 
                 // Carrega dados do perfil e favoritos do usuário logado ou limpa ao deslogar
                 LaunchedEffect(userId) {
@@ -106,40 +109,9 @@ class MainActivity : ComponentActivity() {
 
                 val tipoPerfilAtual = perfilViewModel.perfil?.tipoPerfil?.ifBlank { tipoPerfilState } ?: tipoPerfilState
 
-                val startDest = "inicio"
-
-                if (mostrarDialogLoginRequerido) {
-                    AlertDialog(
-                        onDismissRequest = { mostrarDialogLoginRequerido = false },
-                        title = {
-                            Text("Login Necessário", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        },
-                        text = {
-                            Text(
-                                "Para acessar seus Favoritos, sua Agenda ou agendar um horário, por favor entre na sua conta ou cadastre-se.",
-                                fontSize = 14.sp,
-                                color = Color.Gray
-                            )
-                        },
-                        confirmButton = {
-                            Button(
-                                onClick = {
-                                    mostrarDialogLoginRequerido = false
-                                    navController.navigate("selecao_perfil")
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8E4772)),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Text("Entrar ou Cadastrar", color = Color.White)
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { mostrarDialogLoginRequerido = false }) {
-                                Text("Cancelar", color = Color.Gray)
-                            }
-                        }
-                    )
-                }
+                // Define as rotas principais em que a barra inferior DEVE permanecer visível de forma fixa
+                val rotasComBarraInferior = listOf("inicio", "explorar", "favoritos", "agendamentos", "perfil", "detalhes")
+                val exibirBarraInferior = rotaAtual in rotasComBarraInferior && (!isLogado || tipoPerfilAtual == "cliente")
 
                 if (!gpsPermitido && localizacaoAtual.contains("Permissão negada")) {
                     TelaBloqueioGPS(
@@ -152,40 +124,41 @@ class MainActivity : ComponentActivity() {
                 } else {
                     Scaffold(
                         bottomBar = {
-                            // Exibe a barra de navegação para clientes OU quando o usuário estiver desconectado (visita)
-                            if (!isLogado || tipoPerfilAtual == "cliente") {
+                            if (exibirBarraInferior) {
                                 Surface(color = Color.White, shadowElevation = 8.dp) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                                         horizontalArrangement = Arrangement.SpaceAround
                                     ) {
-                                        BotaoBarra("Início", Icons.Default.Home, telaAtualBarra == "inicio") {
-                                            telaAtualBarra = "inicio"
-                                            navController.navigate("inicio") { popUpTo("inicio") { inclusive = true } }
-                                        }
-                                        BotaoBarra("Explorar", Icons.Default.Search, telaAtualBarra == "explorar") {
-                                            telaAtualBarra = "explorar"
-                                            navController.navigate("explorar") { popUpTo("inicio") }
-                                        }
-                                        BotaoBarra("Favoritos", Icons.Default.Favorite, telaAtualBarra == "favoritos") {
-                                            if (!isLogado) {
-                                                mostrarDialogLoginRequerido = true
-                                            } else {
-                                                telaAtualBarra = "favoritos"
-                                                navController.navigate("favoritos") { popUpTo("inicio") }
+                                        BotaoBarra("Início", Icons.Default.Home, rotaAtual == "inicio") {
+                                            navController.navigate("inicio") {
+                                                popUpTo("inicio") { inclusive = true }
+                                                launchSingleTop = true
                                             }
                                         }
-                                        BotaoBarra("Agenda", Icons.Default.DateRange, telaAtualBarra == "agendamentos") {
-                                            if (!isLogado) {
-                                                mostrarDialogLoginRequerido = true
-                                            } else {
-                                                telaAtualBarra = "agendamentos"
-                                                navController.navigate("agendamentos") { popUpTo("inicio") }
+                                        BotaoBarra("Explorar", Icons.Default.Search, rotaAtual == "explorar") {
+                                            navController.navigate("explorar") {
+                                                popUpTo("inicio")
+                                                launchSingleTop = true
                                             }
                                         }
-                                        BotaoBarra("Perfil", Icons.Default.Person, telaAtualBarra == "perfil") {
-                                            telaAtualBarra = "perfil"
-                                            navController.navigate("perfil") { popUpTo("inicio") }
+                                        BotaoBarra("Favoritos", Icons.Default.Favorite, rotaAtual == "favoritos") {
+                                            navController.navigate("favoritos") {
+                                                popUpTo("inicio")
+                                                launchSingleTop = true
+                                            }
+                                        }
+                                        BotaoBarra("Agenda", Icons.Default.DateRange, rotaAtual == "agendamentos") {
+                                            navController.navigate("agendamentos") {
+                                                popUpTo("inicio")
+                                                launchSingleTop = true
+                                            }
+                                        }
+                                        BotaoBarra("Perfil", Icons.Default.Person, rotaAtual == "perfil") {
+                                            navController.navigate("perfil") {
+                                                popUpTo("inicio")
+                                                launchSingleTop = true
+                                            }
                                         }
                                     }
                                 }
@@ -195,7 +168,7 @@ class MainActivity : ComponentActivity() {
                     ) { innerPadding ->
                         NavHost(
                             navController = navController,
-                            startDestination = startDest,
+                            startDestination = "inicio",
                             modifier = Modifier.padding(innerPadding)
                         ) {
                             composable("inicio") {
@@ -204,12 +177,10 @@ class MainActivity : ComponentActivity() {
                                     estabelecimentos = explorarViewModel.listaEstabelecimentos,
                                     onExp = {
                                         explorarViewModel.updateCategoriaSelecionada("")
-                                        telaAtualBarra = "explorar"
                                         navController.navigate("explorar")
                                     },
                                     onCategoriaClick = { categoria ->
                                         explorarViewModel.updateCategoriaSelecionada(categoria)
-                                        telaAtualBarra = "explorar"
                                         navController.navigate("explorar")
                                     },
                                     onEstabelecimentoClick = { est ->
@@ -241,7 +212,7 @@ class MainActivity : ComponentActivity() {
                                         estabelecimentoSelecionado = est
                                         navController.navigate("detalhes")
                                     },
-                                    onExplorar = { telaAtualBarra = "explorar"; navController.navigate("explorar") },
+                                    onExplorar = { navController.navigate("explorar") },
                                     onLoginClick = { navController.navigate("selecao_perfil") }
                                 )
                             }
@@ -251,7 +222,7 @@ class MainActivity : ComponentActivity() {
                                     isLogado = isLogado,
                                     viewModel = agendamentoViewModel,
                                     onLoginClick = { navController.navigate("selecao_perfil") },
-                                    onExplorar = { telaAtualBarra = "explorar"; navController.navigate("explorar") }
+                                    onExplorar = { navController.navigate("explorar") }
                                 )
                             }
                             composable("selecao_perfil") {
@@ -283,7 +254,6 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onLoginSucesso = {
                                         tipoPerfilState = "cliente"
-                                        telaAtualBarra = "inicio"
                                         navController.navigate("inicio") { popUpTo("inicio") { inclusive = true } }
                                     },
                                     onVoltar = { navController.popBackStack() }
@@ -312,7 +282,6 @@ class MainActivity : ComponentActivity() {
                                     viewModel = authViewModel,
                                     onVerificado = {
                                         if (tipoPerfilAtual == "cliente") {
-                                            telaAtualBarra = "inicio"
                                             navController.navigate("inicio") { popUpTo("inicio") { inclusive = true } }
                                         } else {
                                             navController.navigate("painel_estabelecimento") { popUpTo("inicio") { inclusive = true } }
@@ -327,8 +296,8 @@ class MainActivity : ComponentActivity() {
                                     isLogado = isLogado,
                                     viewModel = perfilViewModel,
                                     onLoginClick = { navController.navigate("selecao_perfil") },
-                                    onIrParaAgendamentos = { telaAtualBarra = "agendamentos"; navController.navigate("agendamentos") },
-                                    onIrParaFavoritos = { telaAtualBarra = "favoritos"; navController.navigate("favoritos") },
+                                    onIrParaAgendamentos = { navController.navigate("agendamentos") },
+                                    onIrParaFavoritos = { navController.navigate("favoritos") },
                                     onIrParaPainelParceiro = {
                                         if (tipoPerfilAtual == "estabelecimento") {
                                             navController.navigate("painel_estabelecimento")
@@ -340,7 +309,6 @@ class MainActivity : ComponentActivity() {
                                         explorarViewModel.limparFavoritos()
                                         authViewModel.signOut()
                                         tipoPerfilState = "cliente"
-                                        telaAtualBarra = "inicio"
                                         navController.navigate("inicio") { popUpTo(0) }
                                     }
                                 )
@@ -354,7 +322,7 @@ class MainActivity : ComponentActivity() {
                                     onVoltar = { navController.popBackStack() },
                                     onAvancarAgendamento = {
                                         if (!isLogado) {
-                                            mostrarDialogLoginRequerido = true
+                                            navController.navigate("selecao_perfil")
                                         } else {
                                             navController.navigate("agendamento_fluxo")
                                         }
@@ -371,7 +339,6 @@ class MainActivity : ComponentActivity() {
                                     onVoltar = { navController.popBackStack() },
                                     onSucesso = {
                                         Toast.makeText(context, "Agendamento realizado com sucesso!", Toast.LENGTH_LONG).show()
-                                        telaAtualBarra = "agendamentos"
                                         navController.navigate("agendamentos") { popUpTo("inicio") }
                                     }
                                 )
