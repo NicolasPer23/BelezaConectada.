@@ -22,5 +22,7 @@ data class PerfilUsuario(
     val fotoUrl: String = "",
     val fotoCapaUrl: String = "",
     val instagram: String = "",
-    val facebook: String = ""
+    val facebook: String = "",
+    val estabelecimentoId: String = "",
+    val notificacoesAtivas: Boolean = true
 )

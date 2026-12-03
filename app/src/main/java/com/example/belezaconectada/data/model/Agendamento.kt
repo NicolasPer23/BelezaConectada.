@@ -38,3 +38,9 @@ data class Agendamento(
     val status: String = "CONFIRMADO",
     val criadoEm: Long = System.currentTimeMillis()
 )
+
+data class SlotHorario(
+    val horario: String,
+    val disponivel: Boolean,
+    val motivo: String = ""
+)
