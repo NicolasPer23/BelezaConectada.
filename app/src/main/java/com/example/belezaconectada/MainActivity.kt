@@ -257,7 +257,8 @@ class MainActivity : ComponentActivity() {
                             composable("selecao_perfil") {
                                 TelaSelecaoPerfil(
                                     onIrParaLoginCliente = { navController.navigate("login_cliente") },
-                                    onIrParaCadastroParceiro = { navController.navigate("cadastro_parceiro_wizard") }
+                                    onIrParaLoginEstabelecimento = { navController.navigate("login_estabelecimento") },
+                                    onIrParaCadastroParceiroWizard = { navController.navigate("cadastro_parceiro_wizard") }
                                 )
                             }
                             composable("cadastro_parceiro_wizard") {

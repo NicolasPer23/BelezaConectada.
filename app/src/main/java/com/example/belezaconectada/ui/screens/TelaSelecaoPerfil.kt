@@ -19,7 +19,8 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun TelaSelecaoPerfil(
     onIrParaLoginCliente: () -> Unit,
-    onIrParaCadastroParceiro: () -> Unit
+    onIrParaLoginEstabelecimento: () -> Unit,
+    onIrParaCadastroParceiroWizard: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -37,7 +38,7 @@ fun TelaSelecaoPerfil(
             color = Color.Gray,
             textAlign = TextAlign.Center
         )
-        Spacer(modifier = Modifier.height(36.dp))
+        Spacer(modifier = Modifier.height(32.dp))
 
         // Opção 1: Cliente
         Card(
@@ -62,17 +63,17 @@ fun TelaSelecaoPerfil(
                 }
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Quero contratar serviços", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D2D))
-                    Text("Agende horários nos melhores salões, barbearias e clínicas de estética.", fontSize = 12.sp, color = Color.Gray)
+                    Text("Acesso Cliente", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D2D))
+                    Text("Entrar na conta de cliente ou criar novo cadastro.", fontSize = 12.sp, color = Color.Gray)
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Opção 2: Parceiro
+        // Opção 2: Estabelecimento Parceiro
         Card(
-            onClick = onIrParaCadastroParceiro,
+            onClick = onIrParaLoginEstabelecimento,
             colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
             shape = RoundedCornerShape(16.dp),
@@ -93,10 +94,20 @@ fun TelaSelecaoPerfil(
                 }
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Quero divulgar meu estabelecimento", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D2D))
-                    Text("Cadastre seu salão, receba agendamentos e gerencie seu portfólio.", fontSize = 12.sp, color = Color.Gray)
+                    Text("Acesso Estabelecimento", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D2D))
+                    Text("Entrar na conta do parceiro ou gerenciar salão.", fontSize = 12.sp, color = Color.Gray)
                 }
             }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        OutlinedButton(
+            onClick = onIrParaCadastroParceiroWizard,
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth().height(48.dp)
+        ) {
+            Text("Novo Parceiro? Cadastre seu Salão em Etapas", color = Color(0xFF8E4772), fontWeight = FontWeight.Bold, fontSize = 13.sp)
         }
     }
 }
