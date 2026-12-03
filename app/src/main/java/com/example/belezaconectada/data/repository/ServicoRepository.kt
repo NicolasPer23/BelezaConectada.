@@ -10,22 +10,22 @@ class ServicoRepository(
     companion object {
         private val servicosDemonstrativos = mutableListOf(
             // Studio Aura (id = 1)
-            Servico("s1", "1", "Corte Feminino com Escova", "Corte personalizado, lavagem especial e finalização com escova.", "Cabelos", 120.0, 60, "p1", "Ana Silva", true),
-            Servico("s2", "1", "Coloração e Mechas", "Coloração completa com produtos de alta hidratação.", "Cabelos", 250.0, 120, "p1", "Ana Silva", true),
-            Servico("s3", "1", "Tratamento de Reconstrução", "Recuperação profunda para fios danificados.", "Cabelos", 150.0, 45, "p2", "Carla Dias", true),
-            Servico("s4", "1", "Penteado para Eventos", "Penteados modernos para festas e casamentos.", "Cabelos", 180.0, 60, "p2", "Carla Dias", true),
+            Servico("s1", "1", "Corte Feminino com Escova", "Corte personalizado, lavagem especial e finalização com escova.", "Cabelos", 120.0, 60, "p1", "Ana Silva", "", true),
+            Servico("s2", "1", "Coloração e Mechas", "Coloração completa com produtos de alta hidratação.", "Cabelos", 250.0, 120, "p1", "Ana Silva", "", true),
+            Servico("s3", "1", "Tratamento de Reconstrução", "Recuperação profunda para fios danificados.", "Cabelos", 150.0, 45, "p2", "Carla Dias", "", true),
+            Servico("s4", "1", "Penteado para Eventos", "Penteados modernos para festas e casamentos.", "Cabelos", 180.0, 60, "p2", "Carla Dias", "", true),
 
             // Esmalteria Bella (id = 2)
-            Servico("s5", "2", "Manicure e Pedicure Simples", "Cutilagem, esmaltação e hidratação das mãos e pés.", "Unhas", 60.0, 45, "p3", "Beatriz Lima", true),
-            Servico("s6", "2", "Alongamento em Gel", "Aplicação de fibra/gel com acabamento natural.", "Unhas", 140.0, 90, "p3", "Beatriz Lima", true),
+            Servico("s5", "2", "Manicure e Pedicure Simples", "Cutilagem, esmaltação e hidratação das mãos e pés.", "Unhas", 60.0, 45, "p3", "Beatriz Lima", "", true),
+            Servico("s6", "2", "Alongamento em Gel", "Aplicação de fibra/gel com acabamento natural.", "Unhas", 140.0, 90, "p3", "Beatriz Lima", "", true),
 
             // Barbearia Viking (id = 3)
-            Servico("s7", "3", "Corte Masculino Degradê", "Corte moderno na tesoura e máquina com lavagem.", "Barbearia", 50.0, 30, "p4", "Carlos Barbeiro", true),
-            Servico("s8", "3", "Barba Completa com Toalha Quente", "Modelagem da barba com hidratação e toalha aquecida.", "Barbearia", 45.0, 30, "p4", "Carlos Barbeiro", true),
+            Servico("s7", "3", "Corte Masculino Degradê", "Corte moderno na tesoura e máquina com lavagem.", "Barbearia", 50.0, 30, "p4", "Carlos Barbeiro", "", true),
+            Servico("s8", "3", "Barba Completa com Toalha Quente", "Modelagem da barba com hidratação e toalha aquecida.", "Barbearia", 45.0, 30, "p4", "Carlos Barbeiro", "", true),
 
             // Clínica Glow (id = 4)
-            Servico("s9", "4", "Limpeza de Pele Profunda", "Remoção de impurezas, extração e máscara LED.", "Estética & Massagem", 180.0, 60, "p5", "Dra. Juliana", true),
-            Servico("s10", "4", "Massagem Modeladora", "Massagem localizada para redução de medidas e drenagem.", "Estética & Massagem", 130.0, 50, "p5", "Dra. Juliana", true)
+            Servico("s9", "4", "Limpeza de Pele Profunda", "Remoção de impurezas, extração e máscara LED.", "Estética & Massagem", 180.0, 60, "p5", "Dra. Juliana", "", true),
+            Servico("s10", "4", "Massagem Modeladora", "Massagem localizada para redução de medidas e drenagem.", "Estética & Massagem", 130.0, 50, "p5", "Dra. Juliana", "", true)
         )
         private val idsExcluidos = mutableSetOf<String>()
     }

@@ -1,109 +1,74 @@
-# Beleza Conectada 💇‍♀️💅✨
+# Beleza Conectada — Plataforma de Agendamentos e Beleza
 
-![Android](https://img.shields.io/badge/Platform-Android-green?logo=android)
-![Kotlin](https://img.shields.io/badge/Language-Kotlin-purple?logo=kotlin)
-![Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-blue?logo=jetpackcompose)
-![Architecture](https://img.shields.io/badge/Architecture-MVVM-orange)
-![Firebase](https://img.shields.io/badge/Database-Firebase%20Firestore%20(Offline%20Cache)-red?logo=firebase)
-
-O **Beleza Conectada** é um aplicativo nativo para Android desenvolvido com **Jetpack Compose** e **Arquitetura MVVM**. Ele tem como objetivo conectar clientes a salões de beleza, barbearias, manicures e clínicas de estética da sua região, permitindo a descoberta de serviços, filtragem avançada, agendamento e gerenciamento de estabelecimentos parceiros.
+O **Beleza Conectada** é um aplicativo nativo Android desenvolvido em **Kotlin** com **Jetpack Compose** e **Arquitetura MVVM**. A plataforma conecta clientes a salões de beleza, barbearias, esmalterias e clínicas de estética, oferecendo busca com filtros, agendamento de múltiplos serviços sem conflito de horários, seleção de fotos da galeria nativa, gestão de equipe de funcionários e área administrativa para parceiros.
 
 ---
 
-## 🚀 Funcionalidades Principais
+## 🚀 Principais Funcionalidades
 
-- **📍 Localização e GPS Assíncrono**:
-  - Detecção automática do bairro e cidade do usuário em segundo plano via `LocationServices` e `Geocoder` (com Corrotinas em `Dispatchers.IO` para evitar travamentos da System UI).
-  - Tela de boas-vindas com solicitação intuitiva de permissões de GPS e Calendário.
+- **Navegação & UI Profissional**:
+  - Interface moderna desenvolvida em **Material Design 3**, livre de emojis e com ícones vetorizados padronizados.
+  - Navegação fluida via **Compose Navigation** com Bottom Bar intuitiva.
 
-- **🏠 Dashboard Inicial & Categorias**:
-  - Organização em 8 categorias principais: *Cabelos, Unhas, Barbearia, Estética & Massagem, Sobrancelha, Maquiagem, Depilação e Outros Serviços*.
-  - Seção com os estabelecimentos **Recomendados e Melhores Avaliados**.
+- **Cards e Detalhes de Estabelecimentos**:
+  - Cards com fotografia da fachada em destaque, badge da logomarca, nota de avaliação, quantidade de avaliações, localização e botão de favoritar com coração animado.
+  - Página de detalhes completa com imagem de capa, logo, seção sobre o estabelecimento, atalho de contato por **WhatsApp Comercial** e galeria de portfólio de trabalhos com zoom ampliado.
 
-- **🔍 Busca & Filtros Dinâmicos**:
-  - Barra de pesquisa textual por nome do salão ou serviço.
-  - Modal de filtragem com **Slider interativo de distância (2 km a 200 km)** e filtro por faixa de preço (`$$`, `$$$`, `$$$$`).
+- **Favoritos Sincronizados no Firestore**:
+  - Persistência na coleção `usuarios/{uid}/favoritos/{estId}` no Firestore.
+  - Isolamento completo de favoritos para usuários visitantes/deslogados com limpeza automática no logout.
 
-- **🔐 Autenticação Completa & Perfis (Firebase Auth + Firestore)**:
-  - Perfis distintos para **Cliente** e **Estabelecimento**.
-  - Formulário completo com validação em tempo real: *Nome, Sobrenome, Telefone, Data de Aniversário, Sexo/Gênero, E-mail, Senha e Confirmação de Senha*.
-  - Termos de uso e autorização obrigatórios no cadastro.
-  - **Recuperação de Senha**: Opção *"Esqueceu a senha?"* que envia link seguro de redefinição via e-mail.
-  - Trava de segurança com verificação de e-mail obrigatória antes do acesso.
+- **Agendamento de Múltiplos Serviços & Proteção Anti-Spam**:
+  - Seleção simultânea de múltiplos serviços de um mesmo salão com cálculo automático de valor total R$ e duração total em minutos.
+  - Diálogo modal de confirmação com resumo antes de finalizar.
+  - Validação anti-spam que impede reservas duplicadas ativas para o mesmo cliente, horário e salão.
+  - Bloqueio de reservas offline com detecção de rede em tempo real via `ConnectivityManager`.
 
-- **🌐 Consumo de API Externa (BrasilAPI com Retrofit & Corrotinas)**:
-  - Consulta automática de CNPJ de 14 dígitos com verificação na Receita Federal e autopreenchimento do nome do estabelecimento.
-  - Consulta de CEP de 8 dígitos com localização do endereço completo.
-  - Tratamento de exceções para falhas de rede (`UnknownHostException`, `IOException`) com avisos amigáveis.
+- **Cadastro de Parceiros em 6 Etapas (Wizard)**:
+  - Fluxo intuitivo (*1. Responsável, 2. Informações Comerciais & Quantidade de Funcionários, 3. Localização por CEP ViaCEP/BrasilAPI, 4. Identidade Visual e Fotos da Galeria, 5. Primeiros Serviços, 6. Horários de Atendimento & Resumo*).
+  - Seleção nativa de fotos da galeria do dispositivo (`ActivityResultContracts.GetContent()`).
 
-- **📦 Persistência e Cache Offline (Firebase Firestore)**:
-  - Salva perfis e dados de usuários no Firestore com **Persistent Local Cache** ativado, garantindo funcionamento contínuo mesmo offline.
+- **Gerenciamento do Salão & Equipe de Funcionários**:
+  - Painel administrativo do parceiro com controle de agendamentos recebidos (*Todos, Confirmados, Concluídos*), alteração de status e cadastro de equipe/funcionários.
 
 ---
 
-## 🛠️ Tecnologias e Bibliotecas Utilizadas
+## 🛠️ Tecnologias Utilizadas
 
 | Categoria | Tecnologia / Biblioteca |
 | :--- | :--- |
 | **Linguagem** | Kotlin (100% Nativo) |
 | **Arquitetura** | MVVM (Model-View-ViewModel) |
 | **UI Framework** | Jetpack Compose + Material Design 3 |
-| **Navegação** | Compose Navigation (`NavHost` + `BottomNavigation`) |
+| **Navegação** | Compose Navigation (`NavHost` + `Scaffold`) |
 | **Concorrência** | Kotlin Coroutines & `viewModelScope` / `lifecycleScope` |
-| **Rede / API** | Retrofit 2 + Gson Converter + OkHttpClient (Timeouts) |
-| **Banco de Dados** | Firebase Firestore (com Persistent Offline Cache) |
-| **Autenticação** | Firebase Auth (Email/Senha, Verificação de E-mail, Password Reset) |
-| **Imagens** | Coil Compose (Carregamento e Cache de Imagens) |
-| **Localização** | Google Play Services Location + Geocoder Assíncrono |
+| **Rede / CEP** | Retrofit 2 + Gson Converter + ViaCEP / BrasilAPI |
+| **Banco de Dados** | Firebase Firestore (com Persistent Local Cache) |
+| **Autenticação** | Firebase Auth (AuthStateListener, Email/Senha, Password Reset) |
+| **Imagens** | Coil Compose + Activity Result Photo Picker |
+| **Localização** | Google Play Services Location + Geocoder Assíncrono (`Dispatchers.IO`) |
 
 ---
 
-## 🏗️ Estrutura da Arquitetura (MVVM)
+## 👥 Equipe de Desenvolvimento
 
-```
-com.example.belezaconectada
-├── data
-│   ├── model          # Data Classes (CnpjResposta, CepResposta, Estabelecimento)
-│   ├── remote         # Interfaces Retrofit e Cliente de Rede (BrasilApiService, RetrofitClient)
-│   └── repository     # Repositórios de Dados (AuthRepository, BrasilApiRepository)
-├── ui
-│   ├── components     # Componentes Reutilizáveis (BotaoBarra, Cards)
-│   ├── screens        # Telas da Aplicação (TelaInicio, TelaExplorar, TelaLoginCadastro, etc.)
-│   ├── theme          # Cores, Tipografia e Temas do Material Design 3
-│   └── viewmodel      # ViewModels (AuthViewModel, ExplorarViewModel)
-└── MainActivity.kt    # Ponto de entrada, Permissões e Rotas de Navegação
-```
+- João
+- Gabriel
+- Mariana
+- Nicolas
 
 ---
 
-## 📦 Requisitos e Instruções de Execução
+## 📦 Como Executar o Projeto
 
-### **Requisitos Prévios**
-- **Android Studio**: Android Studio Ladybug / Jellyfish ou superior.
-- **JDK**: Java 11 ou superior.
-- **SDK Android**: Min SDK 24 (Android 7.0) e Target SDK 37 (Android 15+).
-
-### **Como Executar o Projeto**
-1. Clone este repositório no seu computador:
+1. Clone o repositório:
    ```bash
    git clone https://github.com/NicolasPer23/BelezaConectada..git
    ```
-2. Abra o **Android Studio**.
-3. Selecione **File > Open** e escolha a pasta clonada `BelezaConectada1`.
-4. Aguarde a sincronização do Gradle (*Gradle Build / Sync*).
-5. Selecione um emulador (ex: *Pixel 6 - API 34*) ou dispositivo físico via USB.
-6. Clique no botão **Run ▶ (Shift + F10)**.
-
-### **Como Gerar o APK Assinado / Debug**
-Para gerar o pacote APK compilado para instalação direta no celular:
-```bash
-./gradlew assembleDebug
-```
-O arquivo APK gerado estará em:
-`app/build/outputs/apk/debug/app-debug.apk`
-
----
-
-## 📜 Licença e Créditos
-
-Desenvolvido por **Nicolas** como projeto prático de Desenvolvimento Mobile Android.
+2. Abra o projeto no **Android Studio**.
+3. Aguarde o término da sincronização do Gradle (*Gradle Sync*).
+4. Conecte um dispositivo físico via USB ou inicie um emulador Android (API 24+).
+5. Clique em **Run ▶ (Shift + F10)** ou compile o APK pelo terminal:
+   ```bash
+   ./gradlew assembleDebug
+   ```

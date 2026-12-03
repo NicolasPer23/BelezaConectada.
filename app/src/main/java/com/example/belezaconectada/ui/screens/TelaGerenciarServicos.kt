@@ -1,5 +1,8 @@
 package com.example.belezaconectada.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -10,14 +13,17 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.belezaconectada.data.model.Servico
 import com.example.belezaconectada.ui.viewmodel.EstabelecimentoViewModel
 
@@ -38,6 +44,13 @@ fun TelaGerenciarServicos(
     var descServico by remember { mutableStateOf("") }
     var precoServico by remember { mutableStateOf("") }
     var duracaoServico by remember { mutableStateOf("") }
+    var fotoServicoUrl by remember { mutableStateOf("") }
+
+    val fotoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let { fotoServicoUrl = it.toString() }
+    }
 
     val servicos = viewModel.servicos
 
@@ -50,6 +63,7 @@ fun TelaGerenciarServicos(
                     descServico = ""
                     precoServico = ""
                     duracaoServico = "30"
+                    fotoServicoUrl = ""
                     mostrarModalForm = true
                 },
                 containerColor = Color(0xFF8E4772),
@@ -70,7 +84,7 @@ fun TelaGerenciarServicos(
                 Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = Color(0xFF8E4772))
             }
             Spacer(modifier = Modifier.height(4.dp))
-            Text("Gerenciar Serviços e Preços ✂️", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D2D))
+            Text("Gerenciar Serviços e Preços", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D2D))
             Text("Cadastre, edite, altere preços ou ative/desative os serviços do seu salão.", fontSize = 12.sp, color = Color.Gray)
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -112,6 +126,7 @@ fun TelaGerenciarServicos(
                                         descServico = servico.descricao
                                         precoServico = servico.preco.toString()
                                         duracaoServico = servico.duracaoMinutos.toString()
+                                        fotoServicoUrl = servico.imagemUrl
                                         mostrarModalForm = true
                                     }) {
                                         Icon(Icons.Default.Edit, contentDescription = "Editar", tint = Color.Gray)
@@ -169,6 +184,24 @@ fun TelaGerenciarServicos(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Button(
+                        onClick = { fotoPickerLauncher.launch("image/*") },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8E4772)),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.PhotoLibrary, contentDescription = null, tint = Color.White)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Selecionar Foto do Serviço na Galeria", fontSize = 12.sp, color = Color.White)
+                    }
+
+                    if (fotoServicoUrl.isNotBlank()) {
+                        Card(shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().height(90.dp)) {
+                            AsyncImage(model = fotoServicoUrl, contentDescription = "Prévia Foto", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -182,6 +215,7 @@ fun TelaGerenciarServicos(
                             categoria = "Geral",
                             preco = precoServico.toDoubleOrNull() ?: 0.0,
                             duracaoMinutos = duracaoServico.toIntOrNull() ?: 30,
+                            imagemUrl = fotoServicoUrl,
                             ativo = true
                         )
                         viewModel.salvarServico(novo, estabelecimentoId)

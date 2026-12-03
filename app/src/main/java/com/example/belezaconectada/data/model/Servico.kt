@@ -12,6 +12,7 @@ package com.example.belezaconectada.data.model
  * @param duracaoMinutos Duração estimada do atendimento em minutos
  * @param profissionalId ID do profissional padrão responsável (opcional)
  * @param profissionalNome Nome do profissional padrão responsável (opcional)
+ * @param imagemUrl URL ou URI da fotografia do serviço
  * @param ativo Define se o serviço está visível para agendamento
  */
 data class Servico(
@@ -24,5 +25,6 @@ data class Servico(
     val duracaoMinutos: Int = 30,
     val profissionalId: String = "",
     val profissionalNome: String = "",
+    val imagemUrl: String = "",
     val ativo: Boolean = true
 )

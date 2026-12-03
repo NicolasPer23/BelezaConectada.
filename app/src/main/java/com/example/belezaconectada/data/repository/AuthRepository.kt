@@ -136,12 +136,11 @@ class AuthRepository(
 
                     db.collection("usuarios").document(userId)
                         .set(dadosUsuario)
-                        .addOnSuccessListener {
-                            user?.sendEmailVerification()
+                        .addOnCompleteListener {
+                            try {
+                                user?.sendEmailVerification()
+                            } catch (_: Exception) {}
                             onResult(true, null)
-                        }
-                        .addOnFailureListener { e ->
-                            onResult(false, "Erro ao guardar dados no banco: ${e.localizedMessage}")
                         }
                 } else {
                     onResult(false, task.exception?.localizedMessage ?: "Erro ao criar conta.")

@@ -1,6 +1,9 @@
 package com.example.belezaconectada.ui.screens
 
+import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -46,6 +49,7 @@ fun TelaCadastroParceiroWizard(
     // Etapa 2: Informações do Estabelecimento
     var nomeComercial by remember { mutableStateOf("") }
     var categoriaComercial by remember { mutableStateOf("Cabelos") }
+    var quantidadeFuncionarios by remember { mutableStateOf("1") }
     var descricaoComercial by remember { mutableStateOf("") }
     var whatsappComercial by remember { mutableStateOf("") }
 
@@ -71,6 +75,18 @@ fun TelaCadastroParceiroWizard(
     // Etapa 4: Identidade Visual
     var logoUrl by remember { mutableStateOf("") }
     var capaUrl by remember { mutableStateOf("") }
+
+    val logoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let { logoUrl = it.toString() }
+    }
+
+    val capaPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let { capaUrl = it.toString() }
+    }
 
     // Etapa 5: Primeiros Serviços
     var nomeServico by remember { mutableStateOf("") }
@@ -197,6 +213,18 @@ fun TelaCadastroParceiroWizard(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
 
+                Text("Quantos funcionários trabalham neste estabelecimento?", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E4772))
+                Spacer(modifier = Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = quantidadeFuncionarios,
+                    onValueChange = { quantidadeFuncionarios = it },
+                    label = { Text("Número de Funcionários / Profissionais") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+
                 Text("Categoria Principal:", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E4772))
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -304,35 +332,47 @@ fun TelaCadastroParceiroWizard(
             }
             4 -> {
                 Text("Etapa 4: Identidade Visual e Fotos", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D2D))
-                Text("Insira as URLs das fotos de fachada e do logo do estabelecimento.", fontSize = 13.sp, color = Color.Gray)
+                Text("Selecione fotos da galeria ou insira URLs da fachada e logomarca.", fontSize = 13.sp, color = Color.Gray)
                 Spacer(modifier = Modifier.height(16.dp))
 
-                OutlinedTextField(
-                    value = capaUrl,
-                    onValueChange = { capaUrl = it },
-                    label = { Text("URL da Foto da Fachada / Capa") },
-                    singleLine = true,
+                Text("Foto da Fachada / Capa:", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E4772))
+                Spacer(modifier = Modifier.height(6.dp))
+                Button(
+                    onClick = { capaPickerLauncher.launch("image/*") },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8E4772)),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
-                )
+                ) {
+                    Icon(Icons.Default.PhotoLibrary, contentDescription = null, tint = Color.White)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Selecionar Foto da Fachada na Galeria", color = Color.White)
+                }
+
                 Spacer(modifier = Modifier.height(8.dp))
                 if (capaUrl.isNotBlank()) {
-                    Card(shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().height(120.dp)) {
+                    Card(shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().height(140.dp)) {
                         AsyncImage(model = capaUrl, contentDescription = "Prévia Fachada", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                OutlinedTextField(
-                    value = logoUrl,
-                    onValueChange = { logoUrl = it },
-                    label = { Text("URL da Logomarca (Opcional)") },
-                    singleLine = true,
+                Text("Logomarca do Salão:", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E4772))
+                Spacer(modifier = Modifier.height(6.dp))
+                Button(
+                    onClick = { logoPickerLauncher.launch("image/*") },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8E4772)),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
-                )
+                ) {
+                    Icon(Icons.Default.Image, contentDescription = null, tint = Color.White)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Selecionar Logomarca na Galeria", color = Color.White)
+                }
+
                 Spacer(modifier = Modifier.height(8.dp))
                 if (logoUrl.isNotBlank()) {
-                    Card(shape = CircleShape, modifier = Modifier.size(60.dp).align(Alignment.CenterHorizontally)) {
+                    Card(shape = CircleShape, modifier = Modifier.size(70.dp).align(Alignment.CenterHorizontally)) {
                         AsyncImage(model = logoUrl, contentDescription = "Prévia Logo", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     }
                 }
@@ -385,6 +425,7 @@ fun TelaCadastroParceiroWizard(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text("• Responsável: $nomeResponsavel", fontSize = 12.sp)
                         Text("• Salão: $nomeComercial ($categoriaComercial)", fontSize = 12.sp)
+                        Text("• Funcionários: $quantidadeFuncionarios pessoa(s)", fontSize = 12.sp)
                         Text("• Endereço: $rua, $numero - $bairro, $cidade/$estado", fontSize = 12.sp)
                         Text("• Contato: $whatsappComercial", fontSize = 12.sp)
                     }
