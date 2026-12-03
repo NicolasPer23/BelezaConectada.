@@ -132,13 +132,23 @@ class ExplorarViewModel(
     )
 
     fun carregarFavoritos(uid: String) {
+        if (uid.isBlank()) {
+            limparFavoritos()
+            return
+        }
         favoritosRepository.getFavoritosIds(uid) { ids ->
             favoritosIds.clear()
             favoritosIds.addAll(ids)
         }
     }
 
+    fun limparFavoritos() {
+        favoritosIds.clear()
+        favoritosRepository.limparFavoritos()
+    }
+
     fun alternarFavorito(uid: String, estabelecimentoId: String) {
+        if (uid.isBlank()) return
         favoritosRepository.alternarFavorito(uid, estabelecimentoId) { isFav ->
             if (isFav) {
                 if (!favoritosIds.contains(estabelecimentoId)) favoritosIds.add(estabelecimentoId)

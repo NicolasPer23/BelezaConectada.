@@ -57,7 +57,7 @@ fun TelaPerfil(
             .padding(20.dp)
             .verticalScroll(scrollState)
     ) {
-        Text("Perfil e Configurações ⚙️", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D2D))
+        Text("Perfil e Configurações", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D2D))
         Spacer(modifier = Modifier.height(16.dp))
 
         if (!isLogado) {
@@ -184,7 +184,7 @@ fun TelaPerfil(
             // Seção Exclusiva para Estabelecimento Parceiro
             if (perfil.tipoPerfil == "estabelecimento") {
                 Spacer(modifier = Modifier.height(14.dp))
-                Text("Gestão de Parceiro 🏢", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E4772))
+                Text("Gestão de Parceiro", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E4772))
                 Spacer(modifier = Modifier.height(6.dp))
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color.White),

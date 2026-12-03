@@ -13,7 +13,8 @@ class FavoritosRepository(
         onResult: (List<String>) -> Unit
     ) {
         if (uid.isBlank()) {
-            onResult(favoritosMemoria.toList())
+            favoritosMemoria.clear()
+            onResult(emptyList())
             return
         }
 
@@ -30,32 +31,37 @@ class FavoritosRepository(
             }
     }
 
+    fun limparFavoritos() {
+        favoritosMemoria.clear()
+    }
+
     fun alternarFavorito(
         uid: String,
         estabelecimentoId: String,
         onResult: (isFavorito: Boolean) -> Unit
     ) {
+        if (uid.isBlank()) {
+            onResult(false)
+            return
+        }
+
         val jaFavorito = favoritosMemoria.contains(estabelecimentoId)
 
         if (jaFavorito) {
             favoritosMemoria.remove(estabelecimentoId)
-            if (uid.isNotBlank()) {
-                db.collection("usuarios").document(uid).collection("favoritos")
-                    .document(estabelecimentoId)
-                    .delete()
-            }
+            db.collection("usuarios").document(uid).collection("favoritos")
+                .document(estabelecimentoId)
+                .delete()
             onResult(false)
         } else {
             favoritosMemoria.add(estabelecimentoId)
-            if (uid.isNotBlank()) {
-                val dados = hashMapOf(
-                    "estabelecimentoId" to estabelecimentoId,
-                    "adicionadoEm" to System.currentTimeMillis()
-                )
-                db.collection("usuarios").document(uid).collection("favoritos")
-                    .document(estabelecimentoId)
-                    .set(dados)
-            }
+            val dados = hashMapOf(
+                "estabelecimentoId" to estabelecimentoId,
+                "adicionadoEm" to System.currentTimeMillis()
+            )
+            db.collection("usuarios").document(uid).collection("favoritos")
+                .document(estabelecimentoId)
+                .set(dados)
             onResult(true)
         }
     }

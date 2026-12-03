@@ -49,7 +49,7 @@ fun TelaFavoritos(
             .background(Color(0xFFFFF9FA))
             .padding(20.dp)
     ) {
-        Text(text = "Meus Favoritos ❤️", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D2D))
+        Text(text = "Meus Favoritos", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D2D))
         Spacer(modifier = Modifier.height(16.dp))
 
         if (!isLogado) {

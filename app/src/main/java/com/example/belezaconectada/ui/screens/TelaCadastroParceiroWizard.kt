@@ -57,6 +57,17 @@ fun TelaCadastroParceiroWizard(
     var rua by remember { mutableStateOf("") }
     var numero by remember { mutableStateOf("") }
 
+    // Efeito de busca automática de CEP ViaCEP/BrasilAPI
+    LaunchedEffect(cep) {
+        val cepLimpo = cep.filter { it.isDigit() }
+        if (cepLimpo.length == 8 && etapaAtual == 3) {
+            authViewModel.cep = cepLimpo
+            authViewModel.consultarCepSeValido { msg ->
+                Toast.makeText(context, "Endereço localizado pelo CEP!", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     // Etapa 4: Identidade Visual
     var logoUrl by remember { mutableStateOf("") }
     var capaUrl by remember { mutableStateOf("") }
@@ -229,15 +240,20 @@ fun TelaCadastroParceiroWizard(
             }
             3 -> {
                 Text("Etapa 3: Localização do Estabelecimento", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D2D))
-                Text("Informe o endereço comercial do seu negócio para que os clientes te encontrem.", fontSize = 13.sp, color = Color.Gray)
+                Text("Informe o CEP para autopreencher o endereço comercial.", fontSize = 13.sp, color = Color.Gray)
                 Spacer(modifier = Modifier.height(16.dp))
 
                 OutlinedTextField(
                     value = cep,
                     onValueChange = { cep = it },
-                    label = { Text("CEP (opcional)") },
+                    label = { Text("CEP do Endereço (8 dígitos)") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    trailingIcon = {
+                        if (authViewModel.buscandoCep) {
+                            CircularProgressIndicator(color = Color(0xFF8E4772), modifier = Modifier.size(20.dp))
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(10.dp))

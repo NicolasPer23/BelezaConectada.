@@ -142,7 +142,7 @@ fun TelaAgendamentoFluxo(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("Resumo do Agendamento 📋", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E4772))
+                Text("Resumo do Agendamento", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E4772))
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text("Serviços Selecionados:", fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -210,7 +210,7 @@ fun TelaAgendamentoFluxo(
     if (mostrarModalConfirmacao) {
         AlertDialog(
             onDismissRequest = { mostrarModalConfirmacao = false },
-            title = { Text("Confirmar Agendamento 🗓️", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+            title = { Text("Confirmar Agendamento", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Tem certeza de que deseja confirmar este agendamento?", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)

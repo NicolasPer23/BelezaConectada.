@@ -42,7 +42,7 @@ fun TelaAgendamentos(
             .background(Color(0xFFFFF9FA))
             .padding(20.dp)
     ) {
-        Text("Meus Agendamentos 🗓️", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D2D))
+        Text("Meus Agendamentos", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D2D))
         Spacer(modifier = Modifier.height(12.dp))
 
         if (!isLogado) {

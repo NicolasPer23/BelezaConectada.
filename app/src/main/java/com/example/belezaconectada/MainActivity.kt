@@ -94,11 +94,13 @@ class MainActivity : ComponentActivity() {
                 val userId = currentUser?.uid ?: ""
                 val isLogado = authViewModel.isUserLoggedIn()
 
-                // Carrega dados do perfil e favoritos do usuário logado
+                // Carrega dados do perfil e favoritos do usuário logado ou limpa ao deslogar
                 LaunchedEffect(userId) {
                     if (userId.isNotEmpty()) {
                         perfilViewModel.carregarPerfil(userId)
                         explorarViewModel.carregarFavoritos(userId)
+                    } else {
+                        explorarViewModel.limparFavoritos()
                     }
                 }
 
@@ -333,6 +335,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                     },
                                     onSair = {
+                                        explorarViewModel.limparFavoritos()
                                         authViewModel.signOut()
                                         telaAtualBarra = "inicio"
                                         navController.navigate("inicio") { popUpTo(0) }
